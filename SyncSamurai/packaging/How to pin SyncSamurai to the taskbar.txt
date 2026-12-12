@@ -1,0 +1,13 @@
+How to pin SyncSamurai to the taskbar
+=====================================
+
+Windows does not let any installer or program pin itself to the taskbar; only you can, with one right-click.
+
+1. Start SyncSamurai. Its icon (the red samurai) appears on the taskbar at the bottom of the screen.
+2. Right-click that icon.
+3. Choose "Pin to taskbar".
+
+That's all. To remove the pin later: right-click the icon and choose "Unpin from taskbar".
+
+You can also open these steps from inside SyncSamurai:
+  Preferences > Settings > Taskbar > "Pin to taskbar..."

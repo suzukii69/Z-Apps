@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SyncSamurai.Core\SyncSamurai.Core.csproj" />
+    <ProjectReference Include="..\SyncSamurai.Receiver\SyncSamurai.Receiver.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>SyncSamuraiService</AssemblyName>
+    <RootNamespace>SyncSamurai.Service</RootNamespace>
+    <ApplicationIcon>..\SyncSamurai.App\Assets\SyncSamurai.ico</ApplicationIcon>
+  </PropertyGroup>
+
+</Project>

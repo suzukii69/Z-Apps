@@ -1,0 +1,590 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SyncSamurai Agent</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1d2330; --muted:#677083; --accent:#b3262e; --line:#e2e5ea; --ok:#1f7a4d; --warn:#a15c00; --onwarn:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181d; --card:#1f232a; --text:#e6e8ec; --muted:#98a0ae; --line:#2e333c; --accent:#e0555c; --ok:#4cc38a; --warn:#e0a040; --onwarn:#111; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; display:flex; align-items:baseline; gap:12px; }
+  header h1 { margin:0; font-size:20px; } header h1 span { color:var(--accent); }
+  header small { color:var(--muted); }
+  main { max-width:880px; margin:0 auto; padding:0 24px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
+  h2 { font-size:14px; margin:0 0 10px; color:var(--accent); }
+  label { display:block; margin:6px 0; }
+  input[type=text], input[type=number] { font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  input[type=text] { width:100%; }
+  select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:5px 8px; max-width:100%; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:6px; padding:6px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  /* A Save button whose page has changes that aren't saved yet: loud, so it can't be missed. */
+  button.attn { background:var(--warn); border-color:var(--warn); color:var(--onwarn); font-weight:700; animation:attn 1.2s ease-in-out infinite; }
+  @keyframes attn { 0%,100% { box-shadow:0 0 0 0 transparent; } 50% { box-shadow:0 0 0 4px color-mix(in srgb, var(--warn) 45%, transparent), 0 0 16px var(--warn); } }
+  @media (prefers-reduced-motion: reduce) { button.attn { animation:none; outline:3px solid var(--warn); } }
+  .unsaved { color:var(--warn); font-weight:600; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .muted { color:var(--muted); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+  table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.path { font-family:Consolas, monospace; font-size:12px; word-break:break-all; }
+  pre { margin:0; max-height:220px; overflow:auto; font:12px/1.4 Consolas, monospace; color:var(--muted); white-space:pre-wrap; }
+  ol.steps { margin:0 0 10px; padding-left:20px; } ol.steps li { margin:6px 0; }
+  .fp { font-family:Consolas, monospace; }
+  #dlg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:5; }
+  #dlg .box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; width:min(640px,92vw); max-height:86vh; display:flex; flex-direction:column; gap:8px; }
+  #dlg .list { overflow:auto; border:1px solid var(--line); border-radius:6px; min-height:180px; max-height:46vh; }
+  #dlg .item { padding:6px 10px; cursor:pointer; border-bottom:1px solid var(--line); } #dlg .item:hover { background:var(--bg); }
+  #dlg .places { display:flex; gap:6px; flex-wrap:wrap; }
+  .zone { border-radius:10px; padding:12px 14px; margin-top:12px; }
+  .zone h3 { margin:0 0 4px; font-size:14px; display:flex; gap:8px; align-items:center; }
+  .count { font-size:12px; font-weight:600; border-radius:99px; padding:1px 9px; border:1px solid currentColor; }
+  .chosen { border:2px solid var(--ok); background:color-mix(in srgb, var(--ok) 8%, var(--card)); }
+  .chosen h3 { color:var(--ok); }
+  .available { border:2px dashed var(--line); background:var(--bg); }
+  .available h3 { color:var(--muted); }
+  tr.paused { opacity:.55; }
+  .badge { display:inline-block; font-size:11px; border-radius:4px; padding:0 6px; background:var(--warn); color:var(--card); }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:8px; margin-top:8px; }
+  .tile { display:flex; gap:10px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .tile .icon { font-size:20px; } .tile .what { flex:1; min-width:0; }
+  .tile .where { font:12px Consolas, monospace; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tile button { white-space:nowrap; }
+  #msg { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:8px 16px; border-radius:8px; display:none; }
+</style>
+</head>
+<body>
+<header><h1>Sync<span>Samurai</span> Agent</h1><small id="ver"></small></header>
+<main>
+  <section class="card" id="powerCard" hidden style="border-color:var(--accent)">
+    <div class="row"><b style="flex:1" id="powerText"></b><button class="primary" id="powerCancel">Cancel</button></div>
+  </section>
+
+  <section class="card" id="foundCard" hidden style="border-color:var(--accent)">
+    <h2>Jobs from an earlier installation were found</h2>
+    <p id="foundText"></p>
+    <div class="row"><button class="primary" id="foundImport">Import them</button><button id="foundSkip">Not now</button></div>
+  </section>
+
+  <section class="card" id="pairCard">
+    <h2>Connect to your SyncSamurai PC</h2>
+    <ol class="steps">
+      <li><b>On the PC</b> (the one that will keep the backups), open SyncSamurai, then <b>Preferences → Mobile &amp; Remote Devices… → Pair a device…</b>. The PC shows its <b>address</b> and a 6-digit <b>code</b>. This device and the PC must be on the same Wi-Fi or network.</li>
+      <li><b>Here</b>, type that address and code below, give this device a name, and press <b>Connect…</b></li>
+      <li>This page then shows a short <b>security code</b>. It must be the same one the PC shows. If so, press OK. After that, choose the folders to back up.</li>
+    </ol>
+    <label>PC address <input type="text" id="server" placeholder="e.g. 192.168.1.20:47321 (shown on the PC)"></label>
+    <label>Name for this device <input type="text" id="devname"></label>
+    <label>Pairing code <input type="text" id="code" placeholder="123 456" style="width:140px"></label>
+    <div class="row"><button class="primary" id="pairBtn">Connect…</button><span id="pairStatus" class="muted"></span></div>
+  </section>
+
+  <section class="card" id="statusCard" hidden>
+    <h2>Backup</h2>
+    <div class="row"><div style="flex:1">
+      Backing up to <b id="srvName"></b> <span class="muted" id="srvAddr"></span><br>
+      <span class="muted">Certificate <span class="fp" id="srvFp"></span></span><br>
+      Last backup: <span id="last"></span><br><span id="progress" class="muted"></span>
+    </div><button class="primary" id="backupBtn">Back up now</button></div>
+    <div class="row" style="margin-top:10px">
+      <label>Back up
+        <select id="unit">
+          <option value="none">only when I click</option>
+          <option value="seconds">every … seconds</option>
+          <option value="minutes">every … minutes</option>
+          <option value="hours">every … hours</option>
+          <option value="days">every … days</option>
+          <option value="weekly">weekly</option>
+          <option value="biweekly">every two weeks</option>
+          <option value="monthly">monthly</option>
+          <option value="yearly">yearly</option>
+        </select>
+        <input type="number" id="every" min="1" style="width:80px" aria-label="How many" hidden></label>
+      <span class="muted" id="nextRun"></span>
+      <label>Speed limit <input type="number" id="speed" min="0" style="width:90px"> KB/s (0 = none)</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label><input type="checkbox" id="watch"> Also sync automatically when files change (about half a minute after the last change)</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label><input type="checkbox" id="allowPc"> Let the SyncSamurai PC ask this computer to back up</label>
+      <span class="muted" id="changed"></span>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label><input type="checkbox" id="allowJobs"> Let the SyncSamurai PC set up jobs on this computer (backup, PC to this computer, two-way sync)</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label>When a backup finishes
+        <select id="afterBackup">
+          <option value="none">leave the computer on</option>
+          <option value="shutdown">shut the computer down</option>
+          <option value="restart">restart the computer</option>
+        </select></label>
+      <label><input type="checkbox" id="skipSignedIn"> but not while someone is signed in</label>
+      <button id="saveSettings">Save</button>
+    </div>
+    <p class="muted" style="margin:4px 0 0">Shutting down or restarting happens only after a backup with no errors, two minutes after a warning you can cancel. Programs still open are closed.</p>
+  </section>
+
+  <section class="card" id="resCard" hidden>
+    <h2>What to back up</h2>
+    <div class="zone chosen">
+      <h3>✔ Being backed up <span class="count" id="chosenCount">0</span></h3>
+      <p class="muted" style="margin:0 0 6px">These are your jobs. Untick one to pause it. With "mirror deletes" on, files deleted here move to the PC's Recycle folder (kept for a while).</p>
+      <table><thead><tr><th>On</th><th>Name on the PC</th><th>Folder</th><th>Leave out</th><th>Mirror deletes</th><th></th></tr></thead><tbody id="resRows"></tbody></table>
+      <p class="muted" id="noneChosen" style="margin:8px 0 0">Nothing yet. Add a drive or folder from the box below.</p>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="saveRes">Save choices</button><span id="resStatus" class="warn"></span></div>
+    <div class="zone available">
+      <h3>＋ Available to add <span class="count" id="availCount">0</span></h3>
+      <p class="muted" style="margin:0">Drives and folders on this computer that are <b>not</b> being backed up. Press Add, then Save choices.</p>
+      <div class="tiles" id="availTiles"></div>
+      <div class="row" style="margin-top:12px">
+        <b>Another folder:</b>
+        <input type="text" id="newName" placeholder="Name" style="width:160px">
+        <input type="text" id="newPath" placeholder="Full folder path" style="flex:1;width:auto">
+        <button id="browseRes">Browse…</button>
+        <button id="addRes">Add folder</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="restoreCard" hidden>
+    <h2>Restore</h2>
+    <p class="muted" style="margin:0 0 8px">Get files back from the PC. Nothing here is changed until you press <b>Restore</b>, and unless you choose otherwise your files go into a <b>new folder</b>, so nothing already on this computer is replaced.</p>
+    <div class="row"><b style="flex:1">1. What do you want back?</b><button id="restoreRefresh">Refresh list</button></div>
+    <div class="tiles" id="restoreItems"></div>
+    <p class="muted" id="restoreNone" style="margin:8px 0 0">Loading what the PC has stored for this computer…</p>
+    <div id="restorePick" hidden style="margin-top:8px">
+      <label><input type="radio" name="rwhat" value="all" checked> Everything in <b id="rwName"></b> <span class="muted" id="rwAll"></span></label>
+      <label><input type="radio" name="rwhat" value="some"> Only some of its folders or files</label>
+      <div id="restoreTree" class="zone available" hidden style="margin-top:6px">
+        <div class="row" id="rtCrumbs"></div>
+        <div class="list" id="rtList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px"></div>
+        <p class="muted" id="rtChosen" style="margin:6px 0 0"></p>
+      </div>
+    </div>
+    <div id="restoreRest" hidden>
+      <div style="margin-top:14px"><b>2. Where should it go?</b></div>
+      <label><input type="radio" name="rwhere" value="new" checked> <b>A new folder in Documents</b> <span class="muted">(safest)</span><br>
+        <span class="muted" style="margin-left:22px">The folder structure is kept: <span class="fp" id="rwNewPath"></span></span></label>
+      <label id="rwOrigRow"><input type="radio" name="rwhere" value="original"> <b>Back where it came from</b><br>
+        <span class="muted" style="margin-left:22px">The original folder: <span class="fp" id="rwOrigPath"></span></span></label>
+      <label><input type="radio" name="rwhere" value="custom"> <b>A folder I choose</b></label>
+      <div class="row" id="rwCustomRow" hidden style="margin-left:22px">
+        <input type="text" id="restoreTo" placeholder="Full folder path" style="flex:1;width:auto"><button id="restoreBrowse">Browse…</button>
+        <label style="margin:0"><input type="checkbox" id="rwNameFolder" checked> put the files in a folder named after the item</label>
+      </div>
+      <div style="margin-top:14px"><b>3. If a file with the same name is already there</b></div>
+      <select id="restoreConflict">
+        <option value="both">Keep both: the restored one gets "(restored date)" in its name</option>
+        <option value="skip">Leave the file that is there alone</option>
+        <option value="replace">Replace it with the backed-up version</option>
+      </select>
+      <span class="muted"> Files that are already there and identical are never copied again.</span>
+      <div class="zone available" style="margin-top:14px"><b>Summary</b>
+        <p id="restorePlan" style="margin:4px 0 0">&nbsp;</p>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="restoreBtn">Restore</button><span id="restoreStatus" class="muted"></span></div>
+      <div id="restoreDone" hidden class="zone chosen"><div id="restoreDoneText"></div>
+        <div class="row" style="margin-top:6px"><button id="restoreOpen">Open the folder</button></div></div>
+    </div>
+  </section>
+
+  <section class="card" id="settingsCard">
+    <h2>Settings</h2>
+    <label>Start the agent automatically
+      <select id="autoMode">
+        <option value="off">Never: I will start it myself</option>
+        <option value="signin">When I sign in to this account</option>
+        <option value="allusers" id="optAll">When anyone signs in to this PC (asks for administrator approval)</option>
+        <option value="boot">When the computer starts, even before anyone signs in (unattended backups)</option>
+      </select></label>
+    <p class="muted" id="bootHint" hidden style="margin:4px 0"></p>
+    <label><input type="checkbox" id="showTip"> Show a notice when the agent starts <span class="muted" id="tipHint"></span></label>
+    <div class="row"><button class="primary" id="saveAuto">Save</button><span class="muted">Only one agent ever runs per account, so starting it more than one way is harmless.</span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h2 style="margin-top:0">Saved jobs</h2>
+    <p class="muted">Jobs are the folders chosen and the schedule. A saved copy stays in your Documents folder through an uninstall or reinstall. It never holds the pairing secret.</p>
+    <div class="row"><button id="saveCopy">Save my jobs now</button><span class="muted" id="copyStatus"></span></div>
+    <div class="row" style="margin-top:8px"><select id="jobFiles" style="flex:1;min-width:0"></select><button id="importJobs">Import</button><button id="deleteCopy">Delete copy</button></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <h2 style="margin-top:0">Removal</h2>
+    <div class="row" style="margin-top:12px"><button id="uninstallBtn">Uninstall this agent…</button></div>
+    <div id="uninstallBox" hidden style="margin-top:10px">
+      <label><input type="radio" name="unSet" value="keep" checked> Keep my jobs and settings (they are used again if I reinstall)</label>
+      <label><input type="radio" name="unSet" value="copy"> Save my jobs to my Documents folder, then remove the settings</label>
+      <label><input type="radio" name="unSet" value="remove"> Remove them without a copy</label>
+      <label id="allAccRow" hidden><input type="checkbox" id="allAcc"> Also remove the settings of every account on this PC (asks for administrator approval)</label>
+      <p class="muted">Backups already stored on the PC are never touched.</p>
+      <div class="row"><button class="primary" id="uninstallGo">Uninstall now</button><button id="uninstallCancel">Cancel</button></div>
+    </div>
+  </section>
+
+  <section class="card"><h2>Activity</h2><pre id="log"></pre></section>
+  <p class="muted" id="unpairRow" hidden><button id="unpair">Disconnect from this PC</button></p>
+</main>
+<div id="dlg"><div class="box">
+  <h2 style="margin:0">Choose a folder to back up</h2>
+  <div class="places" id="dlgPlaces"></div>
+  <div class="row"><button id="dlgUp">⬆ Up</button><input type="text" id="dlgPath" style="flex:1;width:auto" placeholder="Type or paste a full folder path and press Enter"></div>
+  <div class="list" id="dlgList"></div>
+  <div class="row" style="justify-content:flex-end"><button id="dlgCancel">Cancel</button><button class="primary" id="dlgOk">Use this folder</button></div>
+</div></div>
+<div id="msg"></div>
+<script>
+const TOKEN = "{{TOKEN}}";
+const $ = id => document.getElementById(id);
+let state = null, resources = [], editing = false;
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "X-SS-Token": TOKEN, "Content-Type": "application/json" },
+                                body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(t) { const m = $("msg"); m.textContent = t; m.style.display = "block"; clearTimeout(m._t); m._t = setTimeout(() => m.style.display = "none", 4000); }
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let shownRows = "", shownTiles = "", available = [];
+const excludesFor = kind => kind === "home" ? ["*.tmp","Cache/","Caches/",".cache/","node_modules/",".Trash/","AppData/Local/Temp/","Library/Caches/"]
+  : kind === "drive" ? ["$RECYCLE.BIN/","System Volume Information/","*.tmp"] : ["*.tmp","~$*","Thumbs.db",".DS_Store"];
+// "resources" are the jobs (saved, or added and waiting for Save); "available" is everything else that could be added.
+function renderResources() {
+  const markup = resources.map((r, i) => `<tr class="${r.enabled ? "" : "paused"}">
+    <td><input type="checkbox" data-i="${i}" data-f="enabled" ${r.enabled ? "checked" : ""} title="Back this up"></td>
+    <td><input type="text" data-i="${i}" data-f="name" value="${esc(r.name)}" style="width:150px">${r._saved ? "" : ` <span class="badge">not saved yet</span>`}${r.pcJobId ? `<div class="muted">set up by the PC: ${r.type === "twoway" ? "two-way sync" : r.type === "todevice" ? "PC → this computer" : "backup to the PC"}</div>` : ""}</td>
+    <td class="path">${esc(r.path)}</td>
+    <td><input type="text" data-i="${i}" data-f="exclude" value="${esc((r.exclude || []).join(", "))}"></td>
+    <td><input type="checkbox" data-i="${i}" data-f="mirrorDeletes" ${r.mirrorDeletes ? "checked" : ""}></td>
+    <td><button data-del="${i}" style="white-space:nowrap">${r._saved ? "Delete job" : "Remove"}</button></td></tr>`).join("");
+  if (markup !== shownRows) $("resRows").innerHTML = shownRows = markup; // rebuilding for nothing would swallow clicks
+  available = state.suggestions.filter(s => !resources.some(r => r.path === s.path));
+  const tiles = available.map((s, i) => `<div class="tile"><span class="icon">${s.kind === "drive" ? "💽" : s.kind === "home" ? "🏠" : "📁"}</span>
+    <div class="what"><div><b>${esc(s.name)}</b> <span class="muted">${s.kind === "drive" ? "drive" : s.kind === "home" ? "home folder" : "folder"}</span></div>
+    <div class="where" title="${esc(s.path)}">${esc(s.path)}</div></div><button data-add="${i}">＋ Add</button></div>`).join("");
+  if (tiles !== shownTiles) $("availTiles").innerHTML = shownTiles = tiles;
+  $("chosenCount").textContent = resources.filter(r => r.enabled).length;
+  $("availCount").textContent = available.length;
+  $("noneChosen").hidden = resources.length > 0;
+  $("resStatus").textContent = editing ? "You have changes that are not saved." : "";
+}
+$("availTiles").addEventListener("click", e => {
+  const i = e.target.dataset.add; if (i === undefined) return;
+  const s = available[+i];
+  resources.push({ name: s.name, path: s.path, enabled: true, exclude: excludesFor(s.kind), mirrorDeletes: true });
+  editing = true; renderResources();
+});
+$("resRows").addEventListener("input", e => {
+  const el = e.target, i = +el.dataset.i, f = el.dataset.f; if (isNaN(i)) return; editing = true;
+  resources[i][f] = el.type === "checkbox" ? el.checked : f === "exclude" ? el.value.split(",").map(s => s.trim()).filter(Boolean) : el.value;
+  $("resStatus").textContent = "You have changes that are not saved.";
+  if (f === "enabled") { el.closest("tr").className = el.checked ? "" : "paused"; $("chosenCount").textContent = resources.filter(r => r.enabled).length; }
+});
+$("resRows").addEventListener("click", async e => {
+  if (e.target.dataset.del === undefined) return;
+  const i = +e.target.dataset.del, job = resources[i];
+  if (!job._saved) { resources.splice(i, 1); editing = resources.some(r => !r._saved); renderResources(); return; }
+  if (!confirm(`Delete the job "${job._saved || job.name}"? This computer stops backing it up. The folder itself and the copy already on the PC are not touched.`)) return;
+  try {
+    if (job._saved) {
+      const rest = state.resources.filter(r => r.name !== job._saved);
+      await api("/api/resources", rest);
+      state.resources = rest;
+    }
+    resources.splice(i, 1);
+    renderResources(); toast("Job deleted");
+  } catch (err) { toast(err.message); }
+});
+let dlgCur = "", dlgTarget = "res";
+async function dlgOpen(path) {
+  try {
+    const r = await api("/api/browse", { path });
+    dlgCur = r.path; $("dlgPath").value = r.path; $("dlgUp").disabled = !r.path;
+    $("dlgPlaces").innerHTML = r.places.map((p, i) => `<button data-p="${i}">${esc(p.name)}</button>`).join("");
+    $("dlgPlaces")._p = r.places;
+    $("dlgList").innerHTML = r.path === "" ? `<div class="item muted">Pick one of the places above, or type a path.</div>`
+      : (r.folders.length ? r.folders.map((f, i) => `<div class="item" data-f="${i}">📁 ${esc(f.name)}</div>`).join("") : `<div class="item muted">No folders inside. You can still use this one.</div>`);
+    $("dlgList")._f = r.folders; $("dlgUp")._parent = r.parent;
+  } catch (e) { toast(e.message); }
+}
+$("browseRes").onclick = () => { dlgTarget = "res"; $("dlg").style.display = "flex"; dlgOpen($("newPath").value.trim()); };
+$("dlgPlaces").addEventListener("click", e => { const i = e.target.dataset.p; if (i !== undefined) dlgOpen($("dlgPlaces")._p[+i].path); });
+$("dlgList").addEventListener("click", e => { const i = e.target.dataset.f; if (i !== undefined) dlgOpen($("dlgList")._f[+i].path); });
+$("dlgUp").onclick = () => dlgOpen($("dlgUp")._parent || "");
+$("dlgPath").addEventListener("keydown", e => { if (e.key === "Enter") dlgOpen($("dlgPath").value.trim()); });
+$("dlgCancel").onclick = () => $("dlg").style.display = "none";
+$("dlgOk").onclick = () => {
+  const p = $("dlgPath").value.trim(); if (!p) return toast("Open a folder first");
+  if (dlgTarget === "restore") { $("restoreTo").value = p; $("dlg").style.display = "none"; plan(); return; }
+  $("newPath").value = p; if (!$("newName").value.trim()) $("newName").value = p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || "Folder";
+  $("dlg").style.display = "none";
+};
+$("addRes").onclick = () => {
+  const name = $("newName").value.trim(), path = $("newPath").value.trim(); if (!name || !path) return toast("Enter a name and a full folder path");
+  resources.push({ name, path, enabled: true, exclude: ["*.tmp"], mirrorDeletes: true }); editing = true; $("newName").value = $("newPath").value = ""; renderResources();
+};
+$("saveRes").onclick = async () => {
+  try { await api("/api/resources", resources.map(({ _saved, ...r }) => r)); editing = false; toast("Saved"); await load(true); }
+  catch (e) { toast(e.message); }
+};
+
+$("pairBtn").onclick = async () => {
+  const server = $("server").value.trim(), code = $("code").value.trim();
+  if (!server || !code) return toast("Enter the PC's address and the code it shows");
+  $("pairStatus").textContent = "Contacting the PC…";
+  try {
+    const p = await api("/api/probe", { server });
+    if (!confirm(`Found "${p.serverName}".\n\nCheck that the PC shows this certificate:\n\n${p.shortFingerprint}\n\nDo they match?`)) { $("pairStatus").textContent = "Cancelled."; return; }
+    await api("/api/pair", { server, code, deviceName: $("devname").value, fingerprint: p.fingerprint });
+    $("pairStatus").textContent = ""; toast("Connected to " + p.serverName); await load(true);
+  } catch (e) { $("pairStatus").textContent = e.message; }
+};
+$("backupBtn").onclick = async () => { try { await api("/api/backup", {}); toast("Backup started"); } catch (e) { toast(e.message); } };
+$("saveSettings").onclick = async () => {
+  const after = $("afterBackup").value, skip = $("skipSignedIn").checked;
+  if ($("allowJobs").checked && !state.allowPcJobs && !confirm("Whoever uses SyncSamurai on " + state.serverName + " will be able to choose folders on this computer to copy from, copy into and keep in step. Files they replace or delete are kept for 30 days. Allow this?")) return;
+  if (after !== "none" && !skip && !confirm("The computer will " + (after === "restart" ? "restart" : "shut down") + " after every clean backup, even while you are using it (after a two-minute warning). Unsaved work in other programs would be lost. Continue?")) return;
+  try { await api("/api/settings", { deviceName: state.deviceName, scheduleUnit: $("unit").value, scheduleEvery: +$("every").value || 1, speedLimitKBps: +$("speed").value, afterBackup: after, skipPowerIfSignedIn: skip, watchChanges: $("watch").checked, allowPcRequests: $("allowPc").checked, allowPcJobs: $("allowJobs").checked }); toast("Saved"); settingsEdited = false; await load(true); } catch (e) { toast(e.message); }
+};
+const counted = () => ["seconds", "minutes", "hours", "days"].includes($("unit").value);
+let settingsEdited = false;
+$("unit").addEventListener("change", () => {
+  $("every").hidden = !counted();
+  const u = $("unit").value;
+  if (counted()) $("every").value = u === "seconds" ? 30 : u === "minutes" ? 30 : u === "hours" ? 6 : 1;
+  $("every").min = u === "seconds" ? 10 : 1;
+});
+$("powerCancel").onclick = async () => { try { await api("/api/cancel-power", {}); toast("Cancelled"); await load(false); } catch (e) { toast(e.message); } };
+
+let savedJobs = [], foundHidden = false;
+async function loadJobs() {
+  const r = await api("/api/jobs"); savedJobs = r.saved;
+  $("jobFiles").innerHTML = r.saved.length ? r.saved.map((s, i) => `<option value="${i}">${esc(s.savedAt)} — ${esc(s.deviceName)}: ${esc(s.jobs.join(", "))}</option>`).join("") : `<option>No saved jobs found</option>`;
+  $("jobFiles").disabled = $("importJobs").disabled = $("deleteCopy").disabled = !r.saved.length;
+  showFound();
+}
+function showFound() {
+  const s = savedJobs[0];
+  $("foundCard").hidden = foundHidden || !s || !state || state.resources.length > 0;
+  if (s) $("foundText").textContent = `Saved ${s.savedAt} on ${s.deviceName}: ${s.jobs.join(", ")}. Import them into this installation?`;
+}
+async function importJobs(s) {
+  try {
+    const r = await api("/api/jobs/import", { file: s.file });
+    editing = false; await load(true);
+    toast(r.missing.length ? "Imported. Not found on this computer: " + r.missing.join(", ") : "Jobs imported" + (state.paired ? "" : ". Now pair with the PC."));
+    if (!state.paired && state.server) $("server").value = state.server;
+  } catch (e) { toast(e.message); }
+}
+$("deleteCopy").onclick = async () => {
+  const s = savedJobs[+$("jobFiles").value]; if (!s) return;
+  if (!confirm("Delete the saved copy from " + s.savedAt + " (" + s.jobs.join(", ") + ")? Your current jobs are not affected.")) return;
+  try { await api("/api/jobs/delete-copy", { file: s.file }); await loadJobs(); toast("Saved copy deleted"); } catch (e) { toast(e.message); }
+};
+$("foundImport").onclick = () => importJobs(savedJobs[0]);
+$("foundSkip").onclick = () => { foundHidden = true; showFound(); };
+$("importJobs").onclick = () => {
+  const s = savedJobs[+$("jobFiles").value]; if (!s) return;
+  if (state.resources.length && !confirm("Replace the jobs set up now with the ones saved " + s.savedAt + "?")) return;
+  importJobs(s);
+};
+// ---------- Restore ----------
+let rItems = [], rItem = null, rSel = new Set(), rFolder = "", rBusy = false, rTimer = null, rDest = "";
+const fmtSize = n => { const u = ["B","KB","MB","GB","TB"]; let i = 0, v = Math.max(0, n); while (v >= 1024 && i < 4) { v /= 1024; i++; } return (i ? v.toFixed(1) : v.toFixed(0)) + " " + u[i]; };
+const fmtDate = ms => ms ? new Date(ms).toLocaleString() : "";
+async function loadRestoreItems() {
+  $("restoreNone").hidden = false; $("restoreNone").textContent = "Loading what the PC has stored for this computer…";
+  try {
+    rItems = await api("/api/restore/items", {});
+    $("restoreNone").hidden = rItems.length > 0;
+    $("restoreNone").textContent = "The PC has nothing stored for this computer yet. Run a backup first.";
+    $("restoreItems").innerHTML = rItems.map((it, i) => `<label class="tile" style="cursor:pointer"><input type="radio" name="ritem" value="${i}">
+      <span class="icon">🗂</span><span class="what"><b>${esc(it.name)}</b><br><span class="muted">${it.files.toLocaleString()} files · ${fmtSize(it.bytes)}${it.newestMs ? " · newest " + esc(fmtDate(it.newestMs)) : ""}</span>
+      ${it.originalPath ? `<div class="where" title="${esc(it.originalPath)}">from ${esc(it.originalPath)}</div>` : ""}</span></label>`).join("");
+    if (rItem) { const i = rItems.findIndex(x => x.name === rItem.name); if (i >= 0) { document.querySelector(`input[name=ritem][value="${i}"]`).checked = true; rItem = rItems[i]; } else pickItem(null); }
+    if (!rItem && rItems.length === 1) { document.querySelector("input[name=ritem]").checked = true; pickItem(rItems[0]); }
+  } catch (e) { $("restoreNone").hidden = false; $("restoreNone").textContent = "Couldn't reach the PC: " + e.message; }
+}
+function pickItem(it) {
+  rItem = it; rSel = new Set(); rFolder = "";
+  $("restorePick").hidden = $("restoreRest").hidden = !it; $("restoreDone").hidden = true;
+  if (!it) return;
+  $("rwName").textContent = it.name; $("rwAll").textContent = `(${it.files.toLocaleString()} files, ${fmtSize(it.bytes)})`;
+  document.querySelector("input[name=rwhat][value=all]").checked = true; $("restoreTree").hidden = true;
+  $("rwOrigRow").style.opacity = it.originalExists ? 1 : .5;
+  document.querySelector("input[name=rwhere][value=original]").disabled = !it.originalExists;
+  $("rwOrigPath").textContent = it.originalPath || "this item isn't one of this computer's current jobs";
+  $("rwNewPath").textContent = [state.documents || "Documents", "SyncSamurai Restore", "<date and time>", it.name].join(state.platform === "Windows" ? "\\" : "/");
+  if (document.querySelector("input[name=rwhere]:checked").disabled) document.querySelector("input[name=rwhere][value=new]").checked = true;
+  syncWhere(); plan();
+}
+const covered = p => rSel.has(p) || [...rSel].some(s => s.endsWith("/") && p.startsWith(s));
+async function openTree(folder) {
+  rFolder = folder;
+  try {
+    const list = await api("/api/restore/browse", { resource: rItem.name, folder });
+    const parts = folder.split("/").filter(Boolean); let acc = "";
+    $("rtCrumbs").innerHTML = `<button data-c="">${esc(rItem.name)}</button>` + parts.map(p => { acc += p + "/"; return ` / <button data-c="${esc(acc)}">${esc(p)}</button>`; }).join("");
+    $("rtList").innerHTML = list.length ? list.map((e, i) => `<div class="item" style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line)">
+      <input type="checkbox" data-s="${i}" ${covered(e.path) ? "checked" : ""} ${covered(e.path) && !rSel.has(e.path) ? "disabled" : ""}>
+      ${e.isFolder ? `<a href="#" data-o="${i}" style="flex:1">📁 ${esc(e.name)}</a><span class="muted">${e.files.toLocaleString()} files · ${fmtSize(e.bytes)}</span>`
+                   : `<span style="flex:1">📄 ${esc(e.name)}</span><span class="muted">${fmtSize(e.bytes)} · ${esc(fmtDate(e.mtimeMs))}</span>`}</div>`).join("")
+      : `<div class="item muted" style="padding:8px">Nothing in here.</div>`;
+    $("rtList")._e = list;
+  } catch (e) { toast(e.message); }
+  showChosen();
+}
+function showChosen() {
+  const n = rSel.size;
+  $("rtChosen").innerHTML = n ? "Chosen: " + [...rSel].map(p => `<span class="badge" style="background:var(--accent)">${esc(p)} <a href="#" data-x="${esc(p)}" style="color:#fff">✕</a></span>`).join(" ") : "Nothing chosen yet: tick the folders or files you want.";
+}
+function syncWhere() {
+  const w = document.querySelector("input[name=rwhere]:checked").value;
+  $("rwCustomRow").hidden = w !== "custom";
+}
+function options() {
+  const some = document.querySelector("input[name=rwhat]:checked").value === "some";
+  return { resource: rItem.name, selected: some ? [...rSel] : null, where: document.querySelector("input[name=rwhere]:checked").value, custom: $("restoreTo").value.trim(),
+           nameFolder: $("rwNameFolder").checked, conflict: $("restoreConflict").value };
+}
+function plan() { clearTimeout(rTimer); rTimer = setTimeout(doPlan, 250); }
+async function doPlan() {
+  if (!rItem) return;
+  const o = options(), box = $("restorePlan"); $("restoreBtn").disabled = true;
+  if (o.selected && o.selected.length === 0) { box.textContent = "Tick at least one folder or file above."; return; }
+  if (o.where === "custom" && !o.custom) { box.textContent = "Choose the folder to restore into."; return; }
+  try {
+    const p = await api("/api/restore/plan", o);
+    let t = `<b>${p.files.toLocaleString()} file(s), ${fmtSize(p.bytes)}</b> will be put in <span class="fp">${esc(p.destination)}</span>.`;
+    if (o.where === "new") t += " A new folder is made, so nothing there can be replaced.";
+    else if (p.identical + p.different > 0) {
+      t += ` ${p.identical} already there and identical (skipped).`;
+      if (p.different) t += ` ${p.different} are there but different: ` + (o.conflict === "both" ? "both versions will be kept." : o.conflict === "skip" ? "they will be left alone." : "<b class='warn'>they will be replaced</b>.");
+    }
+    if (p.files === 0) t = "There is nothing to restore with that choice.";
+    box.innerHTML = t; $("restoreBtn").disabled = p.files === 0 || rBusy;
+  } catch (e) { box.textContent = e.message; }
+}
+$("restoreRefresh").onclick = loadRestoreItems;
+$("restoreItems").addEventListener("change", e => { if (e.target.name === "ritem") pickItem(rItems[+e.target.value]); });
+document.querySelectorAll("input[name=rwhat]").forEach(r => r.addEventListener("change", () => {
+  const some = document.querySelector("input[name=rwhat]:checked").value === "some";
+  $("restoreTree").hidden = !some; if (some) openTree(rFolder); plan();
+}));
+document.querySelectorAll("input[name=rwhere]").forEach(r => r.addEventListener("change", () => { syncWhere(); plan(); }));
+$("restoreConflict").addEventListener("change", plan);
+$("rwNameFolder").addEventListener("change", plan);
+$("restoreTo").addEventListener("input", plan);
+$("rtCrumbs").addEventListener("click", e => { const c = e.target.dataset.c; if (c !== undefined) openTree(c); });
+$("rtList").addEventListener("click", e => {
+  const o = e.target.closest("[data-o]"); if (o) { e.preventDefault(); openTree($("rtList")._e[+o.dataset.o].path); }
+});
+$("rtList").addEventListener("change", e => {
+  const i = e.target.dataset.s; if (i === undefined) return;
+  const path = $("rtList")._e[+i].path;
+  if (e.target.checked) { for (const s of [...rSel]) if (path.endsWith("/") && s.startsWith(path)) rSel.delete(s); rSel.add(path); } else rSel.delete(path);
+  showChosen(); plan();
+});
+$("rtChosen").addEventListener("click", e => { const x = e.target.dataset.x; if (x !== undefined) { e.preventDefault(); rSel.delete(x); openTree(rFolder); plan(); } });
+$("restoreBrowse").onclick = () => { dlgTarget = "restore"; $("dlg").style.display = "flex"; dlgOpen($("restoreTo").value.trim() || state.documents || ""); };
+$("restoreBtn").onclick = async () => {
+  const o = options(), p = await api("/api/restore/plan", o).catch(() => null);
+  if (p && o.where !== "new" && o.conflict === "replace" && p.different > 0 &&
+      !confirm(`${p.different} file(s) already on this computer will be replaced by the backed-up versions. Continue?`)) return;
+  rBusy = true; $("restoreBtn").disabled = true; $("restoreDone").hidden = true; $("restoreStatus").textContent = "Restoring…";
+  try {
+    const r = await api("/api/restore", o);
+    rDest = r.destination;
+    let t = `<b class="ok">Restored ${r.restored.toLocaleString()} file(s)</b> into <span class="fp">${esc(r.destination)}</span>.`;
+    if (r.identical) t += `<br>${r.identical} were already there and identical.`;
+    if (r.skipped) t += `<br>${r.skipped} different file(s) were left alone.`;
+    if (r.renamed) t += `<br>${r.renamed} restored file(s) were kept next to the existing ones, with “(restored …)” in the name.`;
+    if (r.failed.length) t += `<br><b class="warn">${r.failed.length} could not be restored:</b><br>` + r.failed.slice(0, 8).map(esc).join("<br>");
+    $("restoreDoneText").innerHTML = t; $("restoreDone").hidden = false;
+  } catch (e) { toast(e.message); }
+  rBusy = false; $("restoreStatus").textContent = ""; doPlan();
+};
+$("restoreOpen").onclick = async () => { try { await api("/api/restore/open", { path: rDest }); } catch (e) { toast(e.message); } };
+$("unpair").onclick = async () => { if (confirm("Disconnect from this PC? Backups stop until you connect again; the backup on the PC is kept.")) { await api("/api/unpair", {}); await load(true); } };
+
+$("saveAuto").onclick = async () => {
+  try { await api("/api/autostart", { mode: $("autoMode").value, showStartTip: $("showTip").checked }); toast("Saved"); await load(true); } catch (e) { toast(e.message); }
+};
+$("saveCopy").onclick = async () => { try { const r = await api("/api/jobs/save", {}); $("copyStatus").textContent = "Saved to " + r.file; await loadJobs(); } catch (e) { toast(e.message); } };
+$("uninstallBtn").onclick = () => { $("uninstallBox").hidden = false; };
+$("uninstallCancel").onclick = () => { $("uninstallBox").hidden = true; };
+$("uninstallGo").onclick = async () => {
+  const how = document.querySelector('input[name=unSet]:checked').value;
+  if (!confirm("Uninstall the SyncSamurai Agent from this computer?\n\nBackups already stored on the PC are kept.")) return;
+  try {
+    const r = await api("/api/uninstall", { settings: how, allAccounts: $("allAcc").checked });
+    const next = r.tray ? "If Windows asks for approval on this computer's screen, choose Yes. Then you can close this page." : "You can close this page.";
+    document.body.innerHTML = "<main><div class='card'><h2>SyncSamurai Agent is being removed.</h2><p>" + next + "</p></div></main>";
+  }
+  catch (e) { toast(e.message); }
+};
+
+function bootHint() {
+  const boot = $("autoMode").value === "boot";
+  $("bootHint").hidden = !boot;
+  if (state) $("bootHint").textContent = state.platform === "Windows"
+    ? "Windows asks for administrator approval, then for your Windows account password (not the PIN), which Windows itself stores so it can run the agent before you sign in."
+    : "Needs your administrator password once: after pressing Save, run the command the page shows in a terminal.";
+}
+$("autoMode").addEventListener("change", bootHint);
+
+async function load(full) {
+  state = await api("/api/state");
+  if (full) { unsaved.saveSettings = false; unsaved.saveAuto = false; }
+  $("ver").textContent = `${state.platform} · SyncSamurai Agent v${state.version}`;
+  $("pairCard").hidden = state.paired; $("statusCard").hidden = $("resCard").hidden = $("restoreCard").hidden = $("unpairRow").hidden = !state.paired;
+  if (!$("devname").value) $("devname").value = state.deviceName;
+  $("optAll").hidden = !state.allUsersStart; $("allAccRow").hidden = !state.allUsersStart;
+  $("tipHint").textContent = state.platform === "Windows" ? "(a bubble from the tray icon, gone after 10 seconds)" : "(a desktop notification)";
+  bootHint();
+  $("changed").textContent = state.paired && state.changed.length ? "Changed since the last backup: " + state.changed.join(", ") : "";
+  if (state.restoreStatus || !rBusy) $("restoreStatus").textContent = state.restoreStatus || "";
+  if (state.paired && !window._restoreLoaded) { window._restoreLoaded = true; loadRestoreItems(); }
+  $("powerCard").hidden = !state.powerPending;
+  if (state.powerPending) $("powerText").textContent = `Backup complete. The computer will ${state.powerPending === "restart" ? "restart" : "shut down"} in ${state.powerSeconds} seconds.`;
+  if (!state.paired && state.server && !$("server").value) $("server").value = state.server;
+  showFound();
+  if (full || !document.activeElement || !$("settingsCard").contains(document.activeElement)) {
+    if (full) { $("autoMode").value = state.autostart; $("showTip").checked = state.showStartTip; }
+  }
+  if (state.paired) {
+    $("srvName").textContent = state.serverName; $("srvAddr").textContent = "(" + state.server + ")"; $("srvFp").textContent = state.fingerprint;
+    $("last").innerHTML = state.lastRun ? `${esc(state.lastRun)} — <span class="${/^Failed/.test(state.lastResult) ? "warn" : "ok"}">${esc(state.lastResult)}</span>` : "not yet";
+    $("progress").textContent = state.running ? "Backing up… " + state.progress : "";
+    $("backupBtn").disabled = state.running;
+    $("nextRun").textContent = state.running || !state.nextRun ? "" : "Next backup: " + state.nextRun;
+    if (full) { $("unit").value = state.scheduleUnit; $("every").value = state.scheduleEvery || ""; $("every").hidden = !counted(); $("speed").value = state.speedLimitKBps; $("afterBackup").value = state.afterBackup; $("skipSignedIn").checked = state.skipPowerIfSignedIn; $("watch").checked = state.watchChanges; $("allowPc").checked = state.allowPcRequests; $("allowJobs").checked = state.allowPcJobs; }
+    if (full) shownRows = "";
+    if (full || !editing) { resources = state.resources.map(r => ({ ...r, _saved: r.name })); renderResources(); }
+  }
+  $("log").textContent = state.log.join("\n");
+}
+load(true).then(loadJobs).catch(e => toast(e.message));
+// ---------- Unsaved changes: the matching Save button turns loud until the changes are saved ----------
+const saveGroups = { saveSettings: ["unit", "every", "speed", "watch", "allowPc", "allowJobs", "afterBackup", "skipSignedIn"], saveAuto: ["autoMode", "showTip"] };
+const unsaved = { saveSettings: false, saveAuto: false }, saveLabel = {};
+for (const [btn, ids] of Object.entries(saveGroups))
+  for (const id of ids) for (const ev of ["input", "change"]) $(id).addEventListener(ev, () => { unsaved[btn] = true; });
+function showUnsaved(id, on) {
+  const b = $(id); if (!b) return;
+  if (!(id in saveLabel)) saveLabel[id] = b.textContent;
+  b.classList.toggle("attn", on);
+  b.textContent = on ? "● " + (saveLabel[id] === "Save" ? "Save changes" : saveLabel[id]) : saveLabel[id];
+  if (id !== "saveRes" && !b._note) { b._note = document.createElement("span"); b._note.className = "unsaved"; b.insertAdjacentElement("afterend", b._note); }
+  if (b._note) b._note.textContent = on ? "Not saved yet" : "";
+}
+setInterval(() => { for (const id of Object.keys(unsaved)) showUnsaved(id, unsaved[id]); showUnsaved("saveRes", editing); }, 300);
+setInterval(() => load(false).catch(() => {}), 3000);
+</script>
+</body>
+</html>

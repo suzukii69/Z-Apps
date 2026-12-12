@@ -1,0 +1,689 @@
+﻿<Window x:Class="SyncSamurai.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:SyncSamurai.App.ViewModels"
+        xmlns:infra="clr-namespace:SyncSamurai.App.Infrastructure"
+        xmlns:views="clr-namespace:SyncSamurai.App.Views"
+        xmlns:inf="clr-namespace:SyncSamurai.App.Infrastructure"
+        Title="SyncSamurai" Icon="Assets/SyncSamurai.ico"
+        Width="1360" Height="820" MinWidth="980" MinHeight="700"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Window.Resources>
+        <inf:EnumIsConverter x:Key="EnumIs"/>
+        <inf:BoolToVisibleConverter x:Key="Visible"/>
+        <inf:BoolToVisibleConverter x:Key="Hidden" Invert="True"/>
+        <inf:CountIsZeroConverter x:Key="EmptyToVisible"/>
+        <inf:GroupActiveConverter x:Key="GroupActive"/>
+    </Window.Resources>
+
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ================= Header / toolbar ================= -->
+        <Border Background="{DynamicResource HeaderBg}" Padding="12,8">
+            <!-- The right-hand buttons move to a second line when the window is too narrow for one. -->
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <Image Source="Assets/SyncSamurai.ico" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="SyncSamurai" Foreground="{DynamicResource HeaderFg}" FontSize="19" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border DockPanel.Dock="Left" Width="1" Background="{DynamicResource HeaderDivider}" Margin="6,6"/>
+
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="PreferencesButton" Style="{StaticResource HeaderGlassButton}" Click="Preferences_Click" Margin="2,2,6,2"
+                            ToolTip="Preferences: settings, light or dark look, and About the Developer">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE713;"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Style="{StaticResource HeaderLabel}" Text="Preferences"/>
+                                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="8" Margin="4,4,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding NewJobCommand}" ToolTip="Create a new job (Ctrl+N)">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE710;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="New Job"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding EditJobCommand}" ToolTip="Edit the selected job's folders and options (Ctrl+E)">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE70F;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Options"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding CloneJobCommand}" ToolTip="Duplicate the selected job">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE8C8;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Clone"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding DeleteJobCommand}" ToolTip="Delete the selected job, or the jobs ticked with Select (your files are not touched)">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE74D;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Delete"/></StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <Border DockPanel.Dock="Left" Width="1" Background="{DynamicResource HeaderDivider}" Margin="10,6"/>
+
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding AnalyzeCommand}" ToolTip="Compare both sides without changing anything (F5)">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE721;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Analyze"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource AccentHeaderButton}" Command="{Binding SyncCommand}" Margin="4,0" MinWidth="76" ToolTip="Analyze if needed, then carry out the plan (F7)">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE895;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Sync"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding PauseCommand}" ToolTip="Pause or resume the running sync">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE769;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="{Binding PauseLabel}"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding StopCommand}" ToolTip="Stop after the files currently being copied">
+                        <StackPanel><TextBlock Style="{StaticResource HeaderIcon}" Text="&#xE71A;" Foreground="{DynamicResource StopBrush}"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Stop"/></StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding ToggleAutomationCommand}" MinWidth="74"
+                            ToolTip="Turn all automatic runs on or off">
+                        <StackPanel>
+                            <TextBlock Text="&#xE916;">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource HeaderIcon}">
+                                        <Setter Property="Foreground" Value="{DynamicResource OkBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AutomationPaused}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource HeaderDim}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource HeaderLabel}" Text="{Binding AutomationLabel}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MonitorButton" Style="{StaticResource HeaderButton}" Click="DeviceMonitor_Click" ToolTip="Watch your devices' backups as they run: size, progress, speed and duration">
+                        <StackPanel><TextBlock x:Name="MonitorIcon" Style="{StaticResource HeaderIcon}" Text="&#xE9D9;"/><TextBlock Style="{StaticResource HeaderLabel}" Text="Device Monitor"/></StackPanel>
+                    </Button>
+                    <Button x:Name="DevicesButton" Style="{StaticResource HeaderButton}" Command="{Binding DevicesCommand}" ToolTip="Back up phones, other PCs, Macs and Linux machines to this PC">
+                        <StackPanel><TextBlock x:Name="DevicesIcon" Style="{StaticResource HeaderIcon}" Text="&#xE8EA;"/><TextBlock x:Name="DevicesLabel" Style="{StaticResource HeaderLabel}" Text="Mobile &amp; Remote Devices"/></StackPanel>
+                    </Button>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= Body ================= -->
+        <!-- The Device Monitor can sit on the left or right half (or all) of this area; the normal view is the middle column. -->
+        <Grid Grid.Row="1" x:Name="BodyGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="MonLeftCol" Width="0"/>
+            <ColumnDefinition x:Name="MonLeftSplitCol" Width="0"/>
+            <ColumnDefinition x:Name="MainCol" Width="*"/>
+            <ColumnDefinition x:Name="MonRightSplitCol" Width="0"/>
+            <ColumnDefinition x:Name="MonRightCol" Width="0"/>
+        </Grid.ColumnDefinitions>
+        <Border x:Name="MonitorSlot" Grid.Column="0" Visibility="Collapsed"/>
+        <GridSplitter x:Name="MonLeftSplitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource PanelBorder}" Visibility="Collapsed"/>
+        <GridSplitter x:Name="MonRightSplitter" Grid.Column="3" HorizontalAlignment="Stretch" Background="{DynamicResource PanelBorder}" Visibility="Collapsed"/>
+        <DockPanel x:Name="MainBody" Grid.Column="2">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="370" MinWidth="220"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Job list -->
+            <DockPanel Background="{DynamicResource SidebarBg}">
+                        <!-- Shown every 3rd start; glows now and then on every 6th start until the donation screen has been opened. -->
+                        <Button x:Name="DonateButton" Click="Donate_Click" DockPanel.Dock="Bottom" Margin="14,10,14,14" Padding="12,9"
+                                ToolTip="About the Developer, and how to buy the developer a coffee">
+                            <Button.Effect>
+                                <DropShadowEffect x:Name="DonateGlow" ShadowDepth="0" BlurRadius="18" Opacity="0" Color="{DynamicResource GoodGreenColor}"/>
+                            </Button.Effect>
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource DeveloperButton}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ShowDonateButton}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding DonateGlows}" Value="True">
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="GlowStory">
+                                                    <Storyboard RepeatBehavior="Forever" Duration="0:0:10">
+                                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)">
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:0.9" Value="0.95"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:1.8" Value="0.25"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:2.7" Value="0.95"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:3.8" Value="0"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:10" Value="0"/>
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)">
+                                                            <LinearDoubleKeyFrame KeyTime="0:0:0" Value="10"/>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:0.9" Value="26"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:1.8" Value="14"/>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:2.7" Value="26"/>
+                                                            <EasingDoubleKeyFrame KeyTime="0:0:3.8" Value="10"/>
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <RemoveStoryboard BeginStoryboardName="GlowStory"/>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xEB52;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock Text="About the Developer"/>
+                            </StackPanel>
+                        </Button>
+                <DockPanel DockPanel.Dock="Top" Margin="16,12,14,6">
+                    <Button x:Name="SortButton" DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Padding="8,2" FontSize="11.5"
+                            Click="Sort_Click" ToolTip="Sort the jobs (right-click a job for its options)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8CB;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding SortLabel}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Padding="7,2" FontSize="11.5" Margin="0,0,6,0"
+                            Command="{Binding ToggleTagModeCommand}" ToolTip="Select several jobs, for example to delete them together">
+                        <TextBlock Text="&#xE762;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                    </Button>
+                    <TextBlock Text="JOBS" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <!-- "Select several jobs" mode: how many are ticked, and the buttons that act on them -->
+                <Border DockPanel.Dock="Top" Margin="10,0,10,6" Padding="10,8" CornerRadius="6" Background="{DynamicResource PanelBg}"
+                        Visibility="{Binding TagMode, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TaggedText}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <WrapPanel>
+                            <Button Content="All" Style="{StaticResource SoftButton}" Command="{Binding TagAllCommand}" Padding="9,3" Margin="0,0,6,4"/>
+                            <Button Content="None" Style="{StaticResource SoftButton}" Command="{Binding TagNoneCommand}" Padding="9,3" Margin="0,0,6,4"/>
+                            <Button Content="Delete selected…" Style="{StaticResource PrimaryButton}" Command="{Binding DeleteTaggedCommand}" Padding="9,3" Margin="0,0,6,4"/>
+                            <Button Content="Done" Style="{StaticResource SoftButton}" Command="{Binding ToggleTagModeCommand}" Padding="9,3" Margin="0,0,0,4"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <!-- "All Jobs" at the top, like a folder holding the two groups below -->
+                <Button DockPanel.Dock="Top" Click="Group_Click" Tag="all" AutomationProperties.Name="All Jobs" Margin="6,0,6,2" HorizontalContentAlignment="Left"
+                        ToolTip="Every job with its status, what starts it and its folders">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="{StaticResource Radius}" Padding="10,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource TextSecondary}" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="All Jobs" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                                </Trigger>
+                                <DataTrigger Binding="{Binding Overview}" Value="all">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelBg}"/>
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <ListBox x:Name="JobList" ItemsSource="{Binding Jobs}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0"
+                         ItemContainerStyle="{StaticResource JobListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ContextMenuOpening="JobList_ContextMenuOpening">
+                    <!-- Filled in for the job that was right-clicked (MainWindow.JobList_ContextMenuOpening). -->
+                    <ListBox.ContextMenu>
+                        <ContextMenu/>
+                    </ListBox.ContextMenu>
+                    <!-- "Backup Jobs" and "Sync Jobs": the arrow opens and closes a group, its name shows the group's overview. -->
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="GroupItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="GroupItem">
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="8,4,6,2">
+                                                        <ToggleButton x:Name="Chevron" IsChecked="True" Cursor="Hand" ToolTip="Show or hide these jobs">
+                                                            <ToggleButton.Template>
+                                                                <ControlTemplate TargetType="ToggleButton">
+                                                                    <Border Background="Transparent" Padding="6,4">
+                                                                        <TextBlock x:Name="Arrow" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="{DynamicResource TextSecondary}"/>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsChecked" Value="True">
+                                                                            <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </ToggleButton.Template>
+                                                        </ToggleButton>
+                                                        <Button Click="Group_Click" Tag="{Binding Name}" AutomationProperties.Name="{Binding Name}" Cursor="Hand" ToolTip="Show these jobs in an overview">
+                                                            <Button.Template>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border x:Name="Bd" Background="Transparent" CornerRadius="{StaticResource Radius}" Padding="6,3">
+                                                                      <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" Foreground="#5AA7EA" VerticalAlignment="Center" Margin="0,0,6,0"
+                                                                                   ToolTip="A job in this group is running or waiting">
+                                                                            <TextBlock.Visibility>
+                                                                                <MultiBinding Converter="{StaticResource GroupActive}">
+                                                                                    <Binding Path="DataContext.Name" RelativeSource="{RelativeSource AncestorType=GroupItem}"/>
+                                                                                    <Binding Path="DataContext.ActiveGroups" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                                                                                </MultiBinding>
+                                                                            </TextBlock.Visibility>
+                                                                        </TextBlock>
+                                                                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}">
+                                                                            <Run Text="{Binding DataContext.Name, RelativeSource={RelativeSource AncestorType=GroupItem}, Mode=OneWay}"/>
+                                                                            <Run Text="{Binding DataContext.ItemCount, RelativeSource={RelativeSource AncestorType=GroupItem}, Mode=OneWay, StringFormat=' ({0})'}" Foreground="{DynamicResource TextSecondary}" FontWeight="Normal"/>
+                                                                        </TextBlock>
+                                                                      </StackPanel>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Button.Template>
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <ItemsPresenter Margin="14,0,0,0" Visibility="{Binding IsChecked, ElementName=Chevron, Converter={StaticResource Visible}}"/>
+                                                </StackPanel>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel ToolTip="{Binding Tip}" Background="Transparent">
+                                <CheckBox IsChecked="{Binding Tagged}" VerticalAlignment="Center" Margin="0,0,7,0" ToolTip="Select this job"
+                                          Visibility="{Binding DataContext.TagMode, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource Visible}}"/>
+                                <TextBlock Text="{Binding IconGlyph}" Foreground="{Binding IconBrush}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock DockPanel.Dock="Right" Text="●" Foreground="{DynamicResource ConflictBrush}" Margin="6,0,0,0" ToolTip="{Binding PendingSummary}"
+                                           Visibility="{Binding HasPendingChanges, Converter={StaticResource Visible}}"/>
+                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource PanelBorder}"/>
+
+            <!-- Empty state -->
+            <Border Grid.Column="2" Visibility="{Binding HasJobs, Converter={StaticResource Hidden}}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+                    <Image Source="Assets/SyncSamurai.ico" Width="96" Height="96" Opacity="0.9"/>
+                    <TextBlock Text="No jobs yet" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,6"/>
+                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextSecondary}"
+                               Text="A job pairs two folders — a drive, a folder, a USB stick or a NAS share — and keeps them in sync or backed up."/>
+                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewJobCommand}" Content="Create your first job"
+                            HorizontalAlignment="Center" Margin="0,18,0,0" Padding="18,8"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Overview: All Jobs, Backup Jobs or Sync Jobs -->
+            <DockPanel Grid.Column="2" Margin="12,12,12,8" Visibility="{Binding ShowsOverview, Converter={StaticResource Visible}}">
+                <StackPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+                    <TextBlock Text="{Binding OverviewTitle}" FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding OverviewCounts}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Double-click a job to open it." Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Border Style="{StaticResource Card}" Padding="0">
+                    <DataGrid x:Name="OverviewGrid" Style="{StaticResource CompareGrid}" ItemsSource="{Binding OverviewJobs}" SelectionMode="Single" IsSynchronizedWithCurrentItem="False"
+                              MouseDoubleClick="Overview_DoubleClick" PreviewKeyDown="Overview_KeyDown">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="" Width="34" CanUserResize="False">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding IconGlyph}" Foreground="{Binding IconBrush}" FontFamily="{StaticResource IconFont}" HorizontalAlignment="Center"/></DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="JOB NAME" Width="330" SortMemberPath="Name">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tip}"/></DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="STATUS" Width="120" SortMemberPath="BadgeText">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding BadgeBrush}" CornerRadius="3" Padding="6,0" ToolTip="{Binding StatusText}">
+                                            <TextBlock Text="{Binding BadgeText}" Foreground="{Binding BadgeTextBrush}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="AUTO" Binding="{Binding AutoColumn, Mode=OneWay}" Width="170"/>
+                            <DataGridTextColumn Header="LAST RUN" Binding="{Binding LastRunText, Mode=OneWay}" SortMemberPath="LastRunUtc" Width="135"/>
+                            <DataGridTextColumn Header="LEFT PATH" Binding="{Binding LeftPath, Mode=OneWay}" Width="240"/>
+                            <DataGridTextColumn Header="RIGHT PATH" Binding="{Binding RightPath, Mode=OneWay}" Width="240"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+            </DockPanel>
+
+            <!-- Job workspace -->
+            <Grid Grid.Column="2" Margin="12,12,12,8" Visibility="{Binding HasSelection, Converter={StaticResource Visible}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*" MinHeight="120"/>
+                    <RowDefinition Height="5"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Side cards, and below them the Apply Changes bar for an existing job's unapplied changes -->
+                <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="150"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <!-- Like GoodSync's "Change Folder": change this side of the selected job right here. -->
+                                <TextBlock Text="LEFT" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,3,8,0" DockPanel.Dock="Left"/>
+                                <WrapPanel HorizontalAlignment="Right">
+                                <Button Style="{StaticResource SoftButton}" Padding="9,2" FontSize="11.5" Tag="Left" Margin="0,0,6,4"
+                                        Click="ChooseFolders_Click" IsEnabled="{Binding HasSelection}"
+                                        ToolTip="Tick the Left folders this job should include, or select all of them">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE762;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Choose folders"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Margin="0,0,0,4" Style="{StaticResource SoftButton}" Padding="9,2" FontSize="11.5" Tag="Left"
+                                        Click="ChangeFolder_Click" IsEnabled="{Binding HasSelection}"
+                                        ToolTip="Choose a different Left folder for this job">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8DA;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Change folder"/>
+                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="8" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                </WrapPanel>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Selected.Shown.LeftPath}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Selected.Shown.LeftPath}" Margin="0,3"/>
+                            <TextBlock Text="{Binding LeftSpace}" Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="{Binding Selected.DirectionGlyph}" FontSize="30" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding Selected.DirectionText}" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                        <!-- The job's "shut down the PC when done" option, right where it's seen (staged like other job changes). -->
+                        <CheckBox x:Name="ShutdownWhenDoneBox" Margin="0,8,0,0" HorizontalAlignment="Center" FontSize="11.5"
+                                  IsChecked="{Binding Selected.Shown.ShutdownWhenDone, Mode=OneWay}" IsEnabled="{Binding HasSelection}"
+                                  Click="ShutdownWhenDone_Click"
+                                  ToolTip="When this job's sync finishes (by hand or automatically), shut down the PC. You get 60 seconds to cancel.">
+                            <TextBlock><Run Text="&#xE7E8;" FontFamily="{StaticResource IconFont}"/> Shut down PC<LineBreak/>when this job is done</TextBlock>
+                        </CheckBox>
+                    </StackPanel>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <!-- Like GoodSync's "Change Folder": change this side of the selected job right here. -->
+                                <TextBlock Text="RIGHT" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,3,8,0" DockPanel.Dock="Left"/>
+                                <WrapPanel HorizontalAlignment="Right">
+                                <Button Style="{StaticResource SoftButton}" Padding="9,2" FontSize="11.5" Tag="Right" Margin="0,0,6,4"
+                                        Click="ChooseFolders_Click" IsEnabled="{Binding HasSelection}"
+                                        ToolTip="Tick the Right folders this job should include, or select all of them">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE762;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Choose folders"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Margin="0,0,0,4" Style="{StaticResource SoftButton}" Padding="9,2" FontSize="11.5" Tag="Right"
+                                        Click="ChangeFolder_Click" IsEnabled="{Binding HasSelection}"
+                                        ToolTip="Choose a different Right folder for this job">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8DA;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Change folder"/>
+                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="8" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                </WrapPanel>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Selected.Shown.RightPath}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Selected.Shown.RightPath}" Margin="0,3"/>
+                            <TextBlock Text="{Binding RightSpace}" Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="14,10" BorderBrush="{DynamicResource ConflictBrush}" BorderThickness="1.5"
+                        Visibility="{Binding Selected.HasPendingChanges, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button Style="{StaticResource SoftButton}" Command="{Binding DiscardChangesCommand}" Padding="14,6" Margin="0,0,8,0"
+                                    ToolTip="Forget these changes and go back to the saved job">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7A7;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock Text="Discard"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding ApplyChangesCommand}" Padding="16,6"
+                                    ToolTip="Save these changes to the job">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <TextBlock Text="Apply Changes" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{DynamicResource ConflictBrush}"
+                                   VerticalAlignment="Top" Margin="0,1,12,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Selected.PendingTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="{Binding Selected.PendingSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                </StackPanel>
+
+                <!-- Progress (while running) -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,10,0,0" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding SpeedText}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                            <TextBlock FontWeight="SemiBold">
+                                <Run Text="{Binding RunTitle, Mode=OneWay}"/><Run Text="  "/>
+                                <Run Text="{Binding ProgressText, Mode=OneWay}" Foreground="{DynamicResource TextSecondary}" FontWeight="Normal"/>
+                            </TextBlock>
+                        </DockPanel>
+                        <ProgressBar Grid.Row="1" Height="6" Margin="0,8,0,0" Value="{Binding Percent, Mode=OneWay}" Maximum="100"
+                                     Foreground="{DynamicResource Accent}" BorderThickness="0"/>
+                    </Grid>
+                </Border>
+
+                <!-- Filters + search + per-file decisions -->
+                <infra:SpreadPanel Grid.Row="2" Margin="0,12,0,8">
+                    <WrapPanel>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=Changes}">
+                            <TextBlock><Run Text="Changes "/><Run Text="{Binding CountChanges, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=ToRight}">
+                            <TextBlock><Run Text="→ Right "/><Run Text="{Binding CountToRight, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=ToLeft}">
+                            <TextBlock><Run Text="← Left "/><Run Text="{Binding CountToLeft, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=Deletes}">
+                            <TextBlock><Run Text="Deletes "/><Run Text="{Binding CountDeletes, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=Conflicts}">
+                            <TextBlock><Run Text="Conflicts "/><Run Text="{Binding CountConflicts, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=Done}" ToolTip="Files that were copied, renamed or deleted successfully">
+                            <TextBlock><Run Text="Done "/><Run Text="{Binding CountDone, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=Equal}" ToolTip="The same on both sides">
+                            <TextBlock><Run Text="Equal "/><Run Text="{Binding CountEqual, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=Problems}">
+                            <TextBlock><Run Text="Failed "/><Run Text="{Binding CountProblems, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource FilterPill}" IsChecked="{Binding Filter, Converter={StaticResource EnumIs}, ConverterParameter=All}">
+                            <TextBlock><Run Text="All "/><Run Text="{Binding CountAll, Mode=OneWay}" FontWeight="SemiBold"/></TextBlock>
+                        </RadioButton>
+                    </WrapPanel>
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource SoftButton}" Margin="0,0,6,0" Command="{Binding UseLeftCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=Grid}" ToolTip="Make the Right side match the Left for the selected items">
+                            <TextBlock><Run Text="Use Left" Foreground="{DynamicResource ToRight}" FontWeight="SemiBold"/><Run Text=" →"/></TextBlock>
+                        </Button>
+                        <Button Style="{StaticResource SoftButton}" Margin="0,0,6,0" Command="{Binding UseRightCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=Grid}" ToolTip="Make the Left side match the Right for the selected items">
+                            <TextBlock><Run Text="← "/><Run Text="Use Right" Foreground="{DynamicResource ToLeft}" FontWeight="SemiBold"/></TextBlock>
+                        </Button>
+                        <Button Style="{StaticResource SoftButton}" Margin="0,0,12,0" Command="{Binding SkipCommand}" Content="Skip"
+                                CommandParameter="{Binding SelectedItems, ElementName=Grid}" ToolTip="Leave the selected items alone this time"/>
+                        <CheckBox Content="Tree" IsChecked="{Binding TreeView}" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Show the files under their folders"/>
+                        <Grid Width="180">
+                            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Padding="26,4,5,4"/>
+                            <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource TextSecondary}"
+                                       VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </StackPanel>
+                </infra:SpreadPanel>
+
+                <!-- Compare grid -->
+                <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <DataGrid x:Name="Grid" Style="{StaticResource CompareGrid}" ItemsSource="{Binding VisibleRows}">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Use Left version  →" Command="{Binding UseLeftCommand}"
+                                              CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <MenuItem Header="←  Use Right version" Command="{Binding UseRightCommand}"
+                                              CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <MenuItem Header="Skip this time" Command="{Binding SkipCommand}"
+                                              CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <Separator/>
+                                    <MenuItem Header="Show Left file in Explorer" Command="{Binding OpenLeftCommand}"
+                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <MenuItem Header="Show Right file in Explorer" Command="{Binding OpenRightCommand}"
+                                              CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="NAME" Width="300" SortMemberPath="Name">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <DockPanel ToolTip="{Binding RelPath}" Margin="{Binding Indent}" Background="Transparent">
+                                                <Button Command="{Binding DataContext.ToggleFolderCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}"
+                                                        Width="18" Focusable="False" Cursor="Hand" Visibility="{Binding DataContext.TreeView, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource Visible}}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="Transparent">
+                                                                <TextBlock Text="{Binding Chevron}" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource FolderIconBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="ACTION" Width="190" SortMemberPath="Kind">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Reason}">
+                                                <TextBlock Text="{Binding Symbol}" Foreground="{Binding ActionBrush}" FontWeight="Bold" Width="30" FontFamily="Segoe UI Symbol"/>
+                                                <TextBlock Text="{Binding ActionText}" Foreground="{Binding ActionBrush}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="STATUS" Width="180" SortMemberPath="Status">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Status}" Foreground="{Binding StatusBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="LEFT SIZE" Binding="{Binding LSize}" Width="100" SortMemberPath="SortSize"/>
+                                <DataGridTextColumn Header="LEFT MODIFIED" Binding="{Binding LDate}" Width="150"/>
+                                <DataGridTextColumn Header="RIGHT SIZE" Binding="{Binding RSize}" Width="100" SortMemberPath="SortSize"/>
+                                <DataGridTextColumn Header="RIGHT MODIFIED" Binding="{Binding RDate}" Width="150"/>
+                                <DataGridTextColumn Header="FOLDER" Binding="{Binding Folder}" Width="240" Foreground="{DynamicResource TextSecondary}"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding PlanSummary}" Style="{StaticResource Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding VisibleRows.Count, Converter={StaticResource EmptyToVisible}}"/>
+                    </Grid>
+                </Border>
+
+                <GridSplitter Grid.Row="4" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+                <!-- Log -->
+                <Expander Grid.Row="5" IsExpanded="{Binding IsLogOpen}" Margin="0,2,0,0">
+                    <Expander.Header>
+                        <DockPanel Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Expander}}">
+                            <TextBlock Text="LOG" Style="{StaticResource Caption}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SoftButton}" Padding="8,0" FontSize="11" Margin="8,0,36,0"
+                                    Content="{Binding LogSourceText}" Command="{Binding ToggleLogCommand}"
+                                    Visibility="{Binding CanSwitchLog, Converter={StaticResource Visible}}"/>
+                            <TextBlock Text="{Binding PlanSummary}" Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </Expander.Header>
+                    <Border x:Name="LogCard" Style="{StaticResource Card}" Padding="0" Height="170" Margin="0,4,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="4" Style="{StaticResource SoftButton}" Padding="8,2"
+                                    Content="Clear" Command="{Binding ClearLogCommand}"/>
+                            <ListBox x:Name="LogList" ItemsSource="{Binding ShownLog}" BorderThickness="0" FontFamily="Consolas" FontSize="12"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                        </DockPanel>
+                    </Border>
+                </Expander>
+            </Grid>
+        </Grid>
+        </DockPanel>
+        </Grid>
+
+        <!-- ================= Status bar ================= -->
+        <Border Grid.Row="2" Background="{DynamicResource StatusBg}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="12,4">
+            <DockPanel>
+                <ToggleButton DockPanel.Dock="Right" Margin="10,0,0,0" Padding="4,0" Cursor="Hand" Background="Transparent" BorderThickness="0"
+                              Foreground="{DynamicResource TextSecondary}" IsChecked="{Binding SoundsEnabled, Mode=TwoWay}"
+                              ToolTip="{Binding SoundTip}" AutomationProperties.Name="Sound effects on or off">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                                <TextBlock x:Name="Glyph" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"
+                                           Foreground="{TemplateBinding Foreground}"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="False">
+                                    <Setter TargetName="Glyph" Property="Text" Value="&#xE74F;"/>
+                                    <Setter TargetName="Glyph" Property="Opacity" Value="0.6"/>
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Accent}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <TextBlock x:Name="KeyHint" DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="F5 Analyze · F7 Sync · right-click a row to choose a side"/>
+                <TextBlock Text="{Binding StatusBar}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

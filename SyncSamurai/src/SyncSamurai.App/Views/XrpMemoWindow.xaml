@@ -1,0 +1,61 @@
+<Window x:Class="SyncSamurai.App.Views.XrpMemoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="XRP: the memo is required" Icon="/Assets/SyncSamurai.ico"
+        Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}">
+    <StackPanel Margin="18">
+        <DockPanel Margin="0,0,0,12">
+            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="26" Foreground="{DynamicResource Accent}"
+                       DockPanel.Dock="Left" Margin="0,0,12,0" VerticalAlignment="Top"/>
+            <StackPanel>
+                <TextBlock Text="Sending XRP needs BOTH the address and the memo" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"/>
+                <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"
+                           Text="An XRP address can be shared by many accounts, as at an exchange. The memo (some wallets call it a &quot;Destination Tag&quot; or &quot;Tag&quot;) is the number that tells it the donation is for the developer's account."/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border Style="{StaticResource Card}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Address" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <TextBox x:Name="AddressBox" Grid.Column="1" Margin="0,0,10,8" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                         IsTabStop="False" FontFamily="Consolas" FontSize="12" VerticalContentAlignment="Center"/>
+                <Button Grid.Column="2" Style="{StaticResource GlassButton}" Padding="12,6" Margin="0,0,0,8" Click="CopyAddress_Click" MinWidth="130">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="Copy address"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Grid.Row="1" Text="Memo" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <TextBox x:Name="MemoBox" Grid.Row="1" Grid.Column="1" Margin="0,0,10,0" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                         IsTabStop="False" FontFamily="Consolas" FontSize="12" VerticalContentAlignment="Center"/>
+                <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource GlassButton}" Padding="12,6" Click="CopyMemo_Click" MinWidth="130">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="Copy memo"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="8" BorderThickness="1"
+                BorderBrush="{DynamicResource ConflictBrush}" Background="{DynamicResource PanelBg}">
+            <TextBlock TextWrapping="Wrap" LineHeight="19">
+                <Run FontWeight="SemiBold" Foreground="{DynamicResource ConflictBrush}">Important:</Run>
+                <Run>without the memo, the donation may never arrive, and it may not be possible to get it back. Copy the address, paste it into your wallet, then copy the memo and paste it into the wallet's Memo / Destination Tag field before you send.</Run>
+            </TextBlock>
+        </Border>
+
+        <Button Content="Close" Style="{StaticResource SoftButton}" IsCancel="True" HorizontalAlignment="Right" MinWidth="90" Margin="0,16,0,0"/>
+    </StackPanel>
+</Window>

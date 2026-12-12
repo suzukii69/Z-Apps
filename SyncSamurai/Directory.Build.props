@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Shown as "v1.0". Rule: 1.0, 1.1 … 1.5, then 2.0. Change it with tools\Bump-Version.ps1, which also updates the phone agents. -->
+    <Version>9.5</Version>
+    <Product>SyncSamurai</Product>
+    <Company>SyncSamurai</Company>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

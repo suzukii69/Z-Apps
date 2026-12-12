@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>SyncSamurai</AssemblyName>
+    <RootNamespace>SyncSamurai.App</RootNamespace>
+    <ApplicationIcon>Assets\SyncSamurai.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\SyncSamurai.ico" />
+    <!-- The sound effects (Settings > Sound FX), installed in a "Sounds" folder next to the program. -->
+    <Content Include="..\..\packaging\sounds\**\*.*" Link="Sounds\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The developer's donation addresses, built into the program so they can't be changed after installation.
+       Build-Dist.ps1 passes -p:DonationFile=...; the default is where the developer keeps the file. -->
+  <PropertyGroup>
+    <DonationFile Condition="'$(DonationFile)' == ''">E:\Temp\Donation-Info\x-cdf.txt</DonationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(DonationFile)" LogicalName="SyncSamurai.App.d" Condition="Exists('$(DonationFile)')" Link="Assets\d" />
+  </ItemGroup>
+  <Target Name="WarnNoDonationFile" BeforeTargets="Build" Condition="!Exists('$(DonationFile)')">
+    <Warning Text="The donation address file wasn't found, so the donation screen will be empty in this build." />
+  </Target>
+
+  <!-- Windows Forms is only used for the tray icon; keep its names out of the WPF code. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SyncSamurai.Core\SyncSamurai.Core.csproj" />
+    <!-- Ships the background service next to the app (Settings > Background service installs it). -->
+    <ProjectReference Include="..\SyncSamurai.Service\SyncSamurai.Service.csproj" />
+    <ProjectReference Include="..\SyncSamurai.Receiver\SyncSamurai.Receiver.csproj" />
+  </ItemGroup>
+
+</Project>

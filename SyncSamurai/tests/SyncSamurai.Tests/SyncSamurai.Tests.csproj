@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Acornima" Version="1.1.1" />
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SyncSamurai.Agent\SyncSamurai.Agent.csproj" />
+    <ProjectReference Include="..\..\src\SyncSamurai.Receiver\SyncSamurai.Receiver.csproj" />
+    <ProjectReference Include="..\..\src\SyncSamurai.Core\SyncSamurai.Core.csproj" />
+  </ItemGroup>
+
+  <!-- The agent's settings page is checked for script errors: one stops every button on it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\SyncSamurai.Agent\WebUi.html" LogicalName="Agent.WebUi.html" Link="Linked\WebUi.html" />
+  </ItemGroup>
+
+  <!-- The donation-address reader is tested on the same built-in copy the app uses. -->
+  <PropertyGroup>
+    <DonationFile Condition="'$(DonationFile)' == ''">E:\Temp\Donation-Info\x-cdf.txt</DonationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\SyncSamurai.App\Infrastructure\Donations.cs" Link="Linked\Donations.cs" />
+    <EmbeddedResource Include="$(DonationFile)" LogicalName="SyncSamurai.App.d" Condition="Exists('$(DonationFile)')" Link="Linked\d" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the Device Monitor's model needs no window, so it is tested without referencing the app -->
+    <Compile Include="..\..\src\SyncSamurai.App\ViewModels\DeviceMonitorModels.cs" Link="DeviceMonitorModels.cs" />
+  </ItemGroup>
+
+</Project>

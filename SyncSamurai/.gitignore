@@ -1,0 +1,25 @@
+# Build output and tooling
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.log
+build.log
+setup-debug.log
+agents/android/.gradle/
+agents/android/build/
+agents/android/app/build/
+agents/android/local.properties
+agents/android/dist/
+
+# Test scratch folders (the tests only write here)
+Temp_Test/
+Temp_Job_Import_From_GoodSync_Test_Files/
+
+# Never publish personal files
+*.pfx
+*.snk
+
+# Bundled sound effects: third-party files, shipped in the installer but not published as source
+packaging/sounds/

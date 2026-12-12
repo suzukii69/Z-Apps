@@ -1,0 +1,51 @@
+# XcodeGen project for the SyncSamurai iOS agent.  On a Mac:  brew install xcodegen && xcodegen && open SyncSamuraiAgent.xcodeproj
+name: SyncSamuraiAgent
+options:
+  bundleIdPrefix: com.syncsamurai
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "9.5"        # rule: 1.0 ... 1.5, then 2.0 (tools\Bump-Version.ps1)
+    CURRENT_PROJECT_VERSION: "54"
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""          # set your Apple developer team here (or in Xcode → Signing & Capabilities)
+targets:
+  SyncSamuraiAgent:
+    type: application
+    platform: iOS
+    sources: [SyncSamuraiAgent]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.syncsamurai.agent
+        PRODUCT_NAME: SyncSamurai Agent
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SyncSamurai Agent
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: SyncSamurai Agent copies your photos and videos to your own PC for backup.
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: SyncSamurai Agent puts photos and videos you restore from your PC back into your library.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: SyncSamurai Agent connects to the SyncSamurai app on your PC to back up this device.
+    info:
+      path: SyncSamuraiAgent/Info.plist
+      properties:
+        BGTaskSchedulerPermittedIdentifiers: [com.syncsamurai.agent.backup]
+        UIBackgroundModes: [processing]
+        # The PC uses its own self-signed certificate, checked by its pinned fingerprint (see Api.swift).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: false
+  SyncSamuraiAgentTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SyncSamuraiAgentTests]
+    dependencies:
+      - target: SyncSamuraiAgent
+schemes:
+  SyncSamuraiAgent:
+    build:
+      targets:
+        SyncSamuraiAgent: all
+        SyncSamuraiAgentTests: [test]
+    test:
+      targets: [SyncSamuraiAgentTests]

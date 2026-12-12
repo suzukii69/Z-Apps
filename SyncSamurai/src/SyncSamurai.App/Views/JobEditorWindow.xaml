@@ -1,0 +1,434 @@
+﻿<Window x:Class="SyncSamurai.App.Views.JobEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Job Options" Icon="/Assets/SyncSamurai.ico"
+        Width="900" Height="740" MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}">
+
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <!-- A heading inside a page, like GoodSync's "Job type and File deletions" / "Advanced". -->
+        <Style x:Key="PageHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="22,0,0,6"/>
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,4,0,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Padding" Value="6,4"/>
+        </Style>
+        <!-- One entry of the list of pages on the left. -->
+        <Style x:Key="NavItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="4,1"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="{StaticResource Radius}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="16,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource SoftButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="90"/>
+                <Button Content="Save" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="Save_Click" MinWidth="90"/>
+            </StackPanel>
+        </Border>
+
+        <!-- The pages, listed on the left in the same order as GoodSync's Options. -->
+        <Border DockPanel.Dock="Left" Width="190" Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,1,0">
+            <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" Margin="0,8,0,0" SelectedIndex="0"
+                     ItemContainerStyle="{StaticResource NavItem}" SelectionChanged="Nav_SelectionChanged"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBoxItem AutomationProperties.Name="General"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="General"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Filters"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE71C;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Filters"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Auto"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE916;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Auto"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Analyze"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Analyze"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Sync"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Sync"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Recycled/History"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Recycled/History"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Speed/Limits"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xEC4A;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Speed/Limits"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Errors/Conflicts"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Errors/Conflicts"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Scripts"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE756;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Scripts"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Left Side"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Left Side"/></StackPanel></ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Right Side"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" Width="26" FontSize="15"/><TextBlock Text="Right Side"/></StackPanel></ListBoxItem>
+            </ListBox>
+        </Border>
+
+        <Grid x:Name="Pages">
+
+            <!-- ================= General ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16">
+                <StackPanel>
+                    <TextBlock Text="Job" Style="{StaticResource PageHeading}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Name" Style="{StaticResource Label}"/>
+                        <TextBox Grid.Column="1" Grid.ColumnSpan="2" x:Name="NameBox" Text="{Binding Job.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                        <TextBlock Grid.Row="1" Text="Left folder" Style="{StaticResource Label}"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Job.LeftPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,8"/>
+                        <Button Grid.Row="1" Grid.Column="2" Content="Browse…" Style="{StaticResource SoftButton}" Click="BrowseLeft_Click" Margin="0,0,0,8"/>
+                        <TextBlock Grid.Row="2" Text="Right folder" Style="{StaticResource Label}"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Job.RightPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,4"/>
+                        <Button Grid.Row="2" Grid.Column="2" Content="Browse…" Style="{StaticResource SoftButton}" Click="BrowseRight_Click" Margin="0,0,0,4"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Text="Any drive, folder, USB stick or network share works, e.g. D:\Photos or \\NAS\Backups\Photos. To pick which subfolders to include, see Left Side and Right Side."/>
+                    </Grid>
+
+                    <TextBlock Text="Job type and File deletions" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Job Type" Style="{StaticResource Label}"/>
+                        <ComboBox Grid.Column="1" SelectedIndex="{Binding DirectionIndex}">
+                            <ComboBoxItem Content="⇄  Two-way sync: changes on either side go to the other"/>
+                            <ComboBoxItem Content="→  Backup: Left is the source, Right is the copy"/>
+                            <ComboBoxItem Content="←  Backup: Right is the source, Left is the copy"/>
+                        </ComboBox>
+                    </Grid>
+                    <CheckBox IsChecked="{Binding Job.PropagateDeletes}" Content="Propagate Deletions: deleting a file on one side deletes it on the other" Margin="0,10,0,2"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Off: deleted files come back from the other side (two-way) or stay in the backup (backup)."/>
+                    <CheckBox IsChecked="{Binding Job.CreateMissingFolders}" Content="Create Left/Right sync Folder if they do not exist or are not found"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Only when the folder it goes in exists. Otherwise the job waits for the drive or share to come back."/>
+
+                    <TextBlock Text="Advanced" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4" Text="The options below apply to Backup jobs only (choose a Backup direction above)."/>
+                    <CheckBox IsChecked="{Binding Job.IgnoreDestinationChanges}" Content="Ignore Changes on Destination Side: leave files I change or delete in the backup alone (don't put them back)"/>
+                    <CheckBox IsChecked="{Binding Job.MoveMode}" Content="Move Mode: remove each file from the source after it's copied and verified"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Files are never deleted from the backup in this mode. Files in use while copying are kept and moved next time."/>
+                    <CheckBox IsChecked="{Binding Job.Vault.Compress}" Content="Compress the backup (files are stored as .ssv)"/>
+                    <CheckBox x:Name="EncryptBox" IsChecked="{Binding Job.Vault.Encrypt}" Content="Encrypt the backup with a password (AES-256)"/>
+                    <StackPanel Orientation="Horizontal" Margin="22,4,0,0" IsEnabled="{Binding IsChecked, ElementName=EncryptBox}">
+                        <TextBlock Text="Password" Style="{StaticResource Label}"/>
+                        <PasswordBox x:Name="VaultPassword1" Width="170" Padding="4,3"/>
+                        <TextBlock Text="again" Style="{StaticResource Label}" Margin="10,0,10,0"/>
+                        <PasswordBox x:Name="VaultPassword2" Width="170" Padding="4,3"/>
+                    </StackPanel>
+                    <TextBlock x:Name="VaultPasswordHint" Style="{StaticResource Hint}" Margin="22,4,0,0"
+                               Text="Kept protected for your Windows account. Without it the backup can't be read, so store it somewhere safe too. Restore with: ssync vault-restore."/>
+
+                    <TextBlock Text="Snapshots" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <CheckBox IsChecked="{Binding Job.CopyLockedFiles}" Content="Copy locked files: files that other programs have open"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="First by reading alongside the program, then from a shadow copy of the drive (needs administrator rights or the background service)."/>
+                    <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
+                        <TextBlock Text="First wait up to" Style="{StaticResource Label}"/>
+                        <TextBox Width="50" Text="{Binding Job.WaitForLocksMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="minutes for a file in use to be released (0 = don't wait)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <CheckBox IsChecked="{Binding Job.SnapshotBeforeSync}" Margin="0,8,0,2"
+                              Content="Snapshot Sync Folder before Sync: copy from a snapshot of the drive, so every file is from the same moment (local drives, admin/service)"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Filters ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Filters" Style="{StaticResource PageHeading}"/>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6" Text="Choose files to be included or excluded from synchronization."/>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Include only (leave empty for everything)" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding IncludeText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="130"
+                                     VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Exclude (one pattern per line)" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding ExcludeText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="130"
+                                     VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox Margin="0,12,0,2" IsChecked="{Binding Job.Filters.ExcludeEmptyFolders}" Content="Exclude empty folders (don't create folders that hold no files)"/>
+                    <CheckBox IsChecked="{Binding Job.Filters.ExcludeHidden}" Content="Exclude Hidden files and folders"/>
+                    <CheckBox IsChecked="{Binding Job.Filters.ExcludeSystem}" Content="Exclude System files and folders ($RECYCLE.BIN, System Volume Information)"/>
+                    <CheckBox IsChecked="{Binding Job.Filters.ExcludeTemp}" Content="Exclude Temporary files and folders (*.tmp, ~$ Office lock files, Thumbs.db)"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="Use the default filters" Style="{StaticResource SoftButton}" Click="UseDefaultFilters_Click" Margin="0,0,8,0"
+                                ToolTip="Replace this job's filters with the template from Settings → Default filters"/>
+                        <Button Content="Make these the default filters" Style="{StaticResource SoftButton}" Click="MakeDefaultFilters_Click" Margin="0,0,8,0"
+                                ToolTip="Save these filters as the template new jobs start with"/>
+                        <Button Content="Edit default filters…" Style="{StaticResource SoftButton}" Click="EditDefaultFilters_Click"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Examples:  *.iso   (any .iso file)   ·   cache/   (folders named cache)   ·   **/node_modules/   ·   Photos/2024/**   (from the job's top folder)"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Auto ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Auto Analyze and Sync" Style="{StaticResource PageHeading}"/>
+                    <CheckBox IsChecked="{Binding Job.Automation.Enabled}" FontWeight="SemiBold"
+                              Content="Run this job by itself (SyncSamurai must be running, e.g. in the tray)"/>
+                    <StackPanel Margin="22,6,0,0" IsEnabled="{Binding Job.Automation.Enabled}">
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="Every" Style="{StaticResource Label}"/>
+                            <TextBox Width="60" Text="{Binding Job.Automation.EveryMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="minutes (0 = off)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,2">
+                            <TextBlock Text="At" Style="{StaticResource Label}"/>
+                            <TextBox Width="160" Text="{Binding DailyTimesText, UpdateSourceTrigger=PropertyChanged}" ToolTip="24-hour times, e.g. 02:00, 13:30"/>
+                            <TextBlock Text="(e.g. 02:00, 13:30) on:" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <WrapPanel Margin="0,4,0,0">
+                            <CheckBox Content="Mon" IsChecked="{Binding Mon}" Margin="0,0,12,6"/>
+                            <CheckBox Content="Tue" IsChecked="{Binding Tue}" Margin="0,0,12,6"/>
+                            <CheckBox Content="Wed" IsChecked="{Binding Wed}" Margin="0,0,12,6"/>
+                            <CheckBox Content="Thu" IsChecked="{Binding Thu}" Margin="0,0,12,6"/>
+                            <CheckBox Content="Fri" IsChecked="{Binding Fri}" Margin="0,0,12,6"/>
+                            <CheckBox Content="Sat" IsChecked="{Binding Sat}" Margin="0,0,12,6"/>
+                            <CheckBox Content="Sun" IsChecked="{Binding Sun}" Margin="0,0,12,6"/>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,4"
+                                   Text="If the computer was asleep or the folders were offline at that time, the job runs as soon as possible afterwards."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <CheckBox IsChecked="{Binding Job.Automation.OnFileChange}" Content="When files change, after things have been quiet for" Margin="0,0,8,0"/>
+                            <TextBox Width="50" Text="{Binding Job.Automation.FileChangeDelaySeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="seconds" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <CheckBox IsChecked="{Binding Job.Automation.OnDriveConnect}" Content="When both folders become available (USB drive plugged in, NAS back online)"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <CheckBox IsChecked="{Binding Job.Automation.OnAppStart}" Content="When SyncSamurai starts, after" Margin="0,0,8,0"/>
+                            <TextBox Width="50" Text="{Binding Job.Automation.StartDelaySeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="seconds (lets drives and the network come up)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Margin="24,0,0,4" TextWrapping="Wrap"
+                                   Text="With &quot;start before anyone signs in&quot; on (Settings → Windows Startup) this means when Windows starts, before anyone signs in. Tip: a drive can be given as [LABEL]:\folder so the job finds it by its name, whatever letter Windows gives it."/>
+                        <CheckBox IsChecked="{Binding Job.Automation.OnLogoff}" Content="When I sign out or shut down (Windows waits until the run finishes)"/>
+                    </StackPanel>
+
+                    <TextBlock Text="Advanced Auto options" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Wait" Style="{StaticResource Label}"/>
+                        <TextBox Width="50" Text="{Binding Job.Automation.WaitBeforeSyncSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="seconds between Analyze and Sync, then check again (lets files being written settle)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Do not Sync if changed files are more than" Style="{StaticResource Label}"/>
+                        <TextBox Width="60" Text="{Binding Job.MaxChangePercent, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="% of synced files (0 = never stop)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                               Text="Automatic runs never override a safety stop and leave conflicts for you (unless a conflict rule on the Errors/Conflicts page decides them)."/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Analyze ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Symbolic links and Junctions" Style="{StaticResource PageHeading}"/>
+                    <ComboBox Width="440" HorizontalAlignment="Left" SelectedIndex="{Binding LinksIndex}">
+                        <ComboBoxItem Content="Ignore (skip them, safest)"/>
+                        <ComboBoxItem Content="Copy as is (the link itself)"/>
+                        <ComboBoxItem Content="Drill down (follow them and copy what they point to)"/>
+                    </ComboBox>
+
+                    <TextBlock Text="Advanced" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <CheckBox IsChecked="{Binding Job.DetectMoves}" Content="Detect File and Folder Moves and Renames (rename them on the other side instead of copying again)"/>
+                    <CheckBox IsChecked="{Binding Job.CheckFreeSpace}" Content="Estimate disk space required for Sync: check there's enough free space before copying"/>
+                    <CheckBox IsChecked="{Binding Job.CompareChecksums}" Content="Compare Checksums when needed (slower): when only the dates differ, compare file contents"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="Treat dates within" Style="{StaticResource Label}"/>
+                        <TextBox Width="50" Text="{Binding Job.TimeToleranceSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="seconds as equal (2 suits USB/FAT drives and most NAS)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Sync ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="File Details" Style="{StaticResource PageHeading}"/>
+                    <CheckBox IsChecked="{Binding Job.CopyCreationTime}" Content="Copy File Creation Time"/>
+                    <CheckBox IsChecked="{Binding Job.CopyPermissions}" Content="Copy ACL: Windows permissions (NTFS to NTFS; ignored where the target can't hold them)"/>
+
+                    <TextBlock Text="Advanced" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <CheckBox IsChecked="{Binding Job.VerifyAfterCopy}" Content="Verify every copied file by re-reading both copies (slowest, safest)"/>
+                    <CheckBox IsChecked="{Binding Job.ShutdownWhenDone}"
+                              Content="Shutdown Computer After Job Finished (you get 60 seconds to cancel)"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Recycled/History ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Recycled/History" Style="{StaticResource PageHeading}"/>
+                    <CheckBox IsChecked="{Binding Job.UseRecycle}" Content="Save deleted files to a Recycle folder (__ssync\Recycle)"/>
+                    <CheckBox IsChecked="{Binding Job.UseHistory}" Content="Save replaced versions to a History folder (__ssync\History), multiple versions"/>
+                    <StackPanel Orientation="Horizontal" Margin="22,6,0,8">
+                        <TextBlock Text="Clean up these folders after" Style="{StaticResource Label}"/>
+                        <TextBox Width="60" Text="{Binding KeepDays, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="days" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="CleanupCard">
+                        <TextBlock Text="Clean up" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Delete what this job has collected, without deleting the job. These take effect right away (not with Save) and can't be undone. To remove the job itself, use Delete in the main window."/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Delete this job's run logs…" Style="{StaticResource SoftButton}" Click="CleanLogs_Click" Margin="0,0,8,0"/>
+                            <Button Content="Delete this job's saved history…" Style="{StaticResource SoftButton}" Click="CleanHistory_Click"
+                                    ToolTip="The Recycle and History folders inside this job's two folders: older file versions and files deleted by syncing"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Speed/Limits ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Speed/Limits" Style="{StaticResource PageHeading}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Copy" Style="{StaticResource Label}"/>
+                        <TextBox Width="50" Text="{Binding Job.ParallelCopies, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="files at the same time (Run Parallel Threads in Sync)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="If a folder drops out mid-sync (NAS offline, USB unplugged), wait up to" Style="{StaticResource Label}"/>
+                        <TextBox Width="60" Text="{Binding Job.ReconnectSeconds, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="seconds (Total seconds for Reconnect attempts)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="Copying carries on when it comes back. If it doesn't, the run stops cleanly and the rest is done next time."/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="File Copy Speed Limit:" Style="{StaticResource Label}"/>
+                        <TextBox Width="70" Text="{Binding Job.SpeedLimitKBps, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="KB/s (0 = full speed; 1024 = 1 MB/s)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Max Time To Run:" Style="{StaticResource Label}"/>
+                        <TextBox Width="70" Text="{Binding Job.MaxRunMinutes, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="minutes (0 = no limit; the rest is done next run)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Errors/Conflicts ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Notifications" Style="{StaticResource PageHeading}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Notifications for this job" Style="{StaticResource Label}"/>
+                        <ComboBox Width="300" SelectedIndex="{Binding NotifyIndex}">
+                            <ComboBoxItem Content="Use the app setting"/>
+                            <ComboBoxItem Content="After every automatic run"/>
+                            <ComboBoxItem Content="Only when something needs attention"/>
+                            <ComboBoxItem Content="Never"/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <TextBlock Text="Conflict Resolution" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Conflicts" Style="{StaticResource Label}"/>
+                        <ComboBox Width="440" SelectedIndex="{Binding ConflictIndex}">
+                            <ComboBoxItem Content="Ask me: leave both files and show them as conflicts"/>
+                            <ComboBoxItem Content="The newer file wins"/>
+                            <ComboBoxItem Content="The Left file always wins"/>
+                            <ComboBoxItem Content="The Right file always wins"/>
+                        </ComboBox>
+                    </StackPanel>
+                    <CheckBox Margin="0,8,0,0" IsChecked="{Binding Job.RenameConflictLoser}"
+                              Content="Conflict Resolution: Rename Losing File, not Delete (keep it under a &quot;(conflict …)&quot; name)"/>
+
+                    <TextBlock Text="Safety stops" Style="{StaticResource PageHeading}" Margin="0,18,0,8"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="Stop and ask if more than" Style="{StaticResource Label}"/>
+                        <TextBox Width="60" Text="{Binding Job.MaxDeletePercent, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="% of synced files would be deleted (0 = never stop)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="Stop and ask if more than" Style="{StaticResource Label}"/>
+                        <TextBox Width="80" Text="{Binding Job.ChangeLimit, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="changes are found (0 = no limit)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="The limit on the percent of files that would change is on the Auto page (Advanced Auto options)."/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Scripts ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Calling Programs and Sending E-mails" Style="{StaticResource PageHeading}"/>
+                    <TextBlock Text="Run before (a command line, e.g. a script that mounts a drive)" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding Job.Hooks.BeforeRun, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"/>
+                    <CheckBox IsChecked="{Binding Job.Hooks.StopIfBeforeFails}" Content="Don't sync if it fails (exit code other than 0)"/>
+                    <TextBlock Text="After the run: a command line, or e-mail address(es) to send the result to" Margin="0,10,0,4"/>
+                    <TextBox Text="{Binding Job.Hooks.AfterRun, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"/>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Start with errors: to run/send only when something went wrong, nowait: to not wait for the program, noattach: to leave the log out of the e-mail. Values: {Job} {Result} {Changes} {Copied} {Deleted} {Errors} {Conflicts} {Left} {Right} {Log} {Started} {Minutes}. E-mail server: Settings."/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Left Side ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Left Side" Style="{StaticResource PageHeading}"/>
+                    <TextBlock Text="{Binding Job.LeftPath, Mode=OneWay}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <Button Content="Choose folders from Left…" Style="{StaticResource SoftButton}" Click="ChooseLeft_Click" HorizontalAlignment="Left"
+                            ToolTip="Tick the folders of the Left side to include, or select all of them"/>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="The folders you untick are added to this job's Exclude list (Filters). To change the folder itself, use the General page."/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Right Side ================= -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Right Side" Style="{StaticResource PageHeading}"/>
+                    <TextBlock Text="{Binding Job.RightPath, Mode=OneWay}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <Button Content="Choose folders from Right…" Style="{StaticResource SoftButton}" Click="ChooseRight_Click" HorizontalAlignment="Left"
+                            ToolTip="Tick the folders of the Right side to include, or select all of them"/>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="The folders you untick are added to this job's Exclude list (Filters). To change the folder itself, use the General page."/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>

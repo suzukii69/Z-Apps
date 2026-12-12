@@ -1,0 +1,162 @@
+﻿<Window x:Class="SyncSamurai.App.Views.DevicesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Device backups" Icon="/Assets/SyncSamurai.ico"
+        Width="940" Height="780" MinWidth="660" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}">
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="This PC as a backup destination" Style="{StaticResource Section}"/>
+                <CheckBox x:Name="EnabledBox" FontWeight="SemiBold" Click="Setting_Changed" VerticalContentAlignment="Center"
+                          Content="Let my phones, PCs, Macs and Linux machines back up to this PC"/>
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Save backups in" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="RootBox" Grid.Column="1" Margin="0,0,6,6" LostFocus="Setting_Changed"
+                             ToolTip="Type or paste a full path. If the folder doesn't exist yet, it is created when you click Save."/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
+                        <Button Content="Browse…" Style="{StaticResource SoftButton}" Click="Browse_Click" Margin="0,0,6,0"/>
+                        <Button x:Name="SaveRootButton" Content="Save" Style="{StaticResource PrimaryButton}" Click="SaveRoot_Click" MinWidth="70"
+                                ToolTip="Save these settings and create the backup folder if it isn't there yet"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,6">
+                        <WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                                <TextBlock Text="Folder for PC backups" Style="{StaticResource Label}"/>
+                                <TextBox x:Name="PcFolderBox" Width="210" LostFocus="Setting_Changed"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="for phones and tablets" Style="{StaticResource Label}"/>
+                                <TextBox x:Name="MobileFolderBox" Width="250" LostFocus="Setting_Changed"/>
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Each device gets its own folder inside one of these, depending on its type. You can rename them; devices paired earlier keep their folder."/>
+                    </StackPanel>
+                    <WrapPanel Grid.Row="2" Grid.ColumnSpan="3">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,18,0">
+                            <TextBlock Text="Port" Style="{StaticResource Label}"/>
+                            <TextBox x:Name="PortBox" Width="70" LostFocus="Setting_Changed"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Keep old versions and removed files for" Style="{StaticResource Label}"/>
+                            <TextBox x:Name="KeepBox" Width="50" LostFocus="Setting_Changed"/>
+                            <TextBlock Text="days" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </WrapPanel>
+                </Grid>
+                <TextBlock x:Name="SavedText" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                <TextBlock x:Name="AddressText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12" x:Name="PairCard" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="Pair a device: three easy steps" Style="{StaticResource Section}"/>
+                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="1.  Get the agent on the device"/>
+                <TextBlock TextWrapping="Wrap" Margin="18,2,0,8" Style="{StaticResource Caption}"
+                           Text="Install the SyncSamurai Agent on the phone, tablet or PC you want to back up (the 'Get the agents…' button below has the installers) and open it. The device must be on the same Wi-Fi or network as this PC. No cable is needed."/>
+                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="2.  In the agent, type the code. On a phone, 'Find my PC on Wi-Fi' fills in the address"/>
+                <Grid Margin="18,6,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="This PC's address:" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock x:Name="PairAddress" Grid.Column="1" FontSize="22" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Content="Copy" Style="{StaticResource SoftButton}" Click="CopyAddress_Click" HorizontalAlignment="Left" Margin="12,0,0,0"/>
+                    <TextBlock Grid.Row="1" Text="Pairing code:" VerticalAlignment="Center" Margin="0,4,12,0"/>
+                    <TextBlock x:Name="CodeText" Grid.Row="1" Grid.Column="1" FontSize="34" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                </Grid>
+                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="3.  Check the security words, then pick what to back up"/>
+                <TextBlock x:Name="PairInfo" TextWrapping="Wrap" Margin="18,2,0,0" Style="{StaticResource Caption}"/>
+            </StackPanel>
+        </Border>
+
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,-8,-8">
+            <Button x:Name="PairButton" Content="Pair a device…" Style="{StaticResource PrimaryButton}" Click="Pair_Click" Margin="0,0,8,8"/>
+            <Button Content="Set up jobs…" Style="{StaticResource PrimaryButton}" Click="Jobs_Click" Margin="0,0,8,8"
+                    ToolTip="Create backup, one-way sync and two-way sync jobs for the selected computer (or double-click it)"/>
+            <Button Content="Back up now" Style="{StaticResource SoftButton}" Click="Request_Click" Margin="0,0,8,8"
+                    ToolTip="Ask the selected device to back up; its agent picks this up at its next check-in"/>
+            <Button Content="Watch on/off" Style="{StaticResource SoftButton}" Click="Watch_Click" Margin="0,0,8,8"
+                    ToolTip="Whether you are asked about the selected device"/>
+            <Button Content="Open backup" Style="{StaticResource SoftButton}" Click="OpenFolder_Click" Margin="0,0,8,8"/>
+            <Button Content="Remove device" Style="{StaticResource SoftButton}" Click="Remove_Click" Margin="0,0,8,8"/>
+            <Button Content="Save paired devices…" Style="{StaticResource SoftButton}" Click="SavePairings_Click" Margin="0,0,8,8"
+                    ToolTip="Save the paired devices (and this PC's certificate) to one passphrase-protected file, so they keep working after a reinstall or on a new PC"/>
+            <Button Content="Load paired devices…" Style="{StaticResource SoftButton}" Click="LoadPairings_Click" Margin="0,0,8,8"
+                    ToolTip="Bring back paired devices from a file saved with Save paired devices"/>
+            <Button Content="Get the agents…" Style="{StaticResource SoftButton}" Click="Agents_Click" Margin="0,0,8,8"
+                    ToolTip="The installers for phones, PCs, Macs and Linux (the 'SyncSamurai Device Backup Agents' folder)"/>
+            <Button Content="Close" Style="{StaticResource SoftButton}" IsCancel="True" Click="Close_Click" MinWidth="80" Margin="0,0,8,8"/>
+        </WrapPanel>
+
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Paired devices" Style="{StaticResource Section}"/>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <CheckBox x:Name="MonitorBox" Click="Monitor_Changed" VerticalContentAlignment="Center"
+                              Content="Watch my paired devices and ask me when one needs backing up"/>
+                    <WrapPanel Margin="22,6,0,0">
+                        <TextBlock Text="Also ask when a device hasn't been backed up for" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="OverdueBox" Width="60" LostFocus="Monitor_Changed"/>
+                        <ComboBox x:Name="OverdueUnitBox" Width="210" Margin="8,0,0,0" SelectionChanged="Monitor_Changed"
+                                  ToolTip="Minutes, hours, days, weekly, bi-weekly, months, semi-annually or years"/>
+                        <TextBlock Text="(0 = only when its files changed)" Style="{StaticResource Label}" Margin="8,0,0,0"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="22,4,0,0"
+                               Text="The agent on the device must be running and on this network. SyncSamurai must be open (or in the tray) to ask you."/>
+                </StackPanel>
+                <ListView x:Name="DeviceList" BorderThickness="0" Background="Transparent" MouseDoubleClick="DeviceList_DoubleClick">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Device" Width="140" DisplayMemberBinding="{Binding Name}"/>
+                            <GridViewColumn Header="Type" Width="70" DisplayMemberBinding="{Binding Platform}"/>
+                            <GridViewColumn Header="Now" Width="150">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding Now}" TextWrapping="Wrap" ToolTip="{Binding Now}"/></DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Last backup" Width="120" DisplayMemberBinding="{Binding LastBackup}"/>
+                            <GridViewColumn Header="Result" Width="240">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding Result}" TextWrapping="Wrap" ToolTip="{Binding Result}"/></DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</Window>
