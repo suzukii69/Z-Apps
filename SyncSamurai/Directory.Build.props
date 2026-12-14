@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- Shown as "1.1.0(Beta)". Rule: the last digit runs 0-9, the middle one 0-4: 1.1.9 then 1.2.0, and 1.4.9 then 2.0.0. Change the number with tools\Bump-Version.ps1, which also updates the phone agents.
+         ReleaseStage stays "Beta" until SyncSamurai Pro is declared finished; then empty it. -->
+    <Version>1.3.7</Version>
+    <ReleaseStage>Beta</ReleaseStage>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <InformationalVersion Condition="'$(ReleaseStage)' != ''">$(Version)($(ReleaseStage))</InformationalVersion>
+    <Product>SyncSamurai Pro</Product>
+    <Company>SyncSamurai Pro</Company>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

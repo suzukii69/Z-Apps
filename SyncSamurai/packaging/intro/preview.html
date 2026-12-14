@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SyncSamurai intro - preview</title>
+<style>
+  body{margin:0;background:#1b1d22;color:#ddd;font:14px "Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px}
+  canvas{border-radius:8px;box-shadow:0 4px 24px #0008}
+  .bar{margin-top:14px;display:flex;gap:12px;align-items:center}
+  button{background:#2f6fed;color:#fff;border:0;border-radius:6px;padding:8px 16px;font-size:14px;cursor:pointer}
+  button.alt{background:#444}
+  small{opacity:.7;max-width:640px;text-align:center;margin-top:10px}
+</style></head><body>
+<canvas id="c" width="640" height="260"></canvas>
+<div class="bar"><button id="play">Replay</button><button id="slow" class="alt">Slow motion (x0.4)</button><span id="clock">0.00 s / 3.00 s</span></div>
+<small>Preview of the intro that would play at the start of Setup, above the "all users / just me" question. It lasts 3 seconds at most and ends the moment you pick an option or press Next.</small>
+<script>
+const W=640,H=260,GROUND=218,DUR=3.0;
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+
+// ---- block geometry (front face + 3D top and right side) ----
+const BX=430,BY=GROUND-110,BW=150,BH=110,DX=26,DY=-20; // front face top-left, size, depth offset
+
+function blockPath(ctx){ // front face
+  ctx.beginPath();ctx.rect(BX,BY,BW,BH);
+}
+function drawBlockFaces(ctx,alpha){
+  ctx.save();ctx.globalAlpha=alpha;
+  // right side
+  ctx.fillStyle='#5b6270';ctx.beginPath();ctx.moveTo(BX+BW,BY);ctx.lineTo(BX+BW+DX,BY+DY);ctx.lineTo(BX+BW+DX,BY+BH+DY);ctx.lineTo(BX+BW,BY+BH);ctx.fill();
+  // top
+  ctx.fillStyle='#9aa3b4';ctx.beginPath();ctx.moveTo(BX,BY);ctx.lineTo(BX+DX,BY+DY);ctx.lineTo(BX+BW+DX,BY+DY);ctx.lineTo(BX+BW,BY);ctx.fill();
+  // front
+  const gr=ctx.createLinearGradient(0,BY,0,BY+BH);gr.addColorStop(0,'#7c8597');gr.addColorStop(1,'#5a6272');
+  ctx.fillStyle=gr;ctx.fillRect(BX,BY,BW,BH);
+  ctx.strokeStyle='#3d4350';ctx.lineWidth=2;ctx.strokeRect(BX,BY,BW,BH);
+  // cracks of texture
+  ctx.strokeStyle='#ffffff18';ctx.lineWidth=1;
+  for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(BX+rnd(i)*BW,BY);ctx.lineTo(BX+rnd(i+9)*BW,BY+BH);ctx.stroke();}
+  // "DATA LOSS" extruded 3D lettering
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const cx=BX+BW/2, cy1=BY+BH*0.36, cy2=BY+BH*0.70;
+  ctx.font='900 34px "Arial Black",Impact,sans-serif';
+  for(let d=9;d>=1;d--){ctx.fillStyle=d>4?'#5a0d0d':'#7a1414';ctx.fillText('DATA',cx+d*0.9,cy1+d*0.9);ctx.fillText('LOSS',cx+d*0.9,cy2+d*0.9);}
+  ctx.fillStyle='#ff4a3d';ctx.fillText('DATA',cx,cy1);ctx.fillText('LOSS',cx,cy2);
+  ctx.fillStyle='#ffb3a8';ctx.globalAlpha=alpha*.55;ctx.fillText('DATA',cx-1,cy1-1.5);ctx.fillText('LOSS',cx-1,cy2-1.5);
+  ctx.restore();
+}
+// cut line: from top-left area down to the right side (the slash)
+const CUT_A={x:BX-10,y:BY-18}, CUT_B={x:BX+BW+DX+10,y:BY+BH+10};
+function halfPolys(){ // upper-right half and lower-left half of the whole block silhouette
+  const upper=[CUT_A,{x:BX+BW+DX+60,y:BY-40},CUT_B];
+  const lower=[CUT_A,{x:BX-40,y:BY+BH+40},CUT_B];
+  return {upper,lower};
+}
+function clipPoly(ctx,p){ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);ctx.closePath();ctx.clip();}
+
+// ---- samurai ----
+function samurai(ctx,x,pose){
+  // pose: lean (px forward), step(0..1 stride), arm (angle rad of sword arm), blade(0..1 length), bladeAng (rad), sheath(0..1 sheath visible), bow
+  ctx.save();ctx.translate(x,GROUND);
+  const lean=pose.lean||0, stride=pose.stride||0;
+  // shadow
+  ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(0,2,38,6,0,0,7);ctx.fill();
+  // legs (hakama)
+  ctx.fillStyle='#222a44';
+  ctx.beginPath();ctx.moveTo(-14,-58);ctx.lineTo(14,-58);ctx.lineTo(24+stride*18,0);ctx.lineTo(4+stride*10,0);ctx.lineTo(0,-30);ctx.lineTo(-6-stride*8,0);ctx.lineTo(-26-stride*16,0);ctx.closePath();ctx.fill();
+  // torso (kimono)
+  ctx.save();ctx.translate(0,-58);ctx.rotate(lean*0.012);
+  ctx.fillStyle='#3b4a7a';ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(15,0);ctx.lineTo(13,-48);ctx.lineTo(-13,-48);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d8352b';ctx.fillRect(-15,-4,30,7);                  // sash
+  ctx.fillStyle='#e8e8ee';ctx.beginPath();ctx.moveTo(-6,-48);ctx.lineTo(0,-30);ctx.lineTo(6,-48);ctx.fill(); // collar
+  // sheath (saya) at the hip
+  if(pose.sheath!==0){ctx.save();ctx.translate(-12,-2);ctx.rotate(-0.25);ctx.fillStyle='#14161c';ctx.fillRect(-4,-2,-0-46*(pose.sheath===undefined?1:pose.sheath)+0.001,4);ctx.restore();}
+  // head
+  ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(2,-60,10,0,7);ctx.fill();
+  ctx.fillStyle='#15161b';ctx.beginPath();ctx.arc(2,-63,10.5,Math.PI,0);ctx.fill();ctx.fillRect(-9,-63,6,5);
+  ctx.beginPath();ctx.arc(-9,-70,5,0,7);ctx.fill();                      // topknot
+  ctx.fillStyle='#d8352b';ctx.fillRect(-8,-61,21,3);                       // headband
+  ctx.fillStyle='#15161b';ctx.fillRect(6,-57,3,2);                         // eye
+  // back arm
+  ctx.strokeStyle='#3b4a7a';ctx.lineWidth=8;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-8,-40);ctx.lineTo(-20,-22+ (pose.backArm||0));ctx.stroke();
+  // sword arm + katana
+  const sx=8,sy=-40, ang=pose.arm;
+  const ex=sx+Math.cos(ang)*26, ey=sy+Math.sin(ang)*26;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(ex,ey,4.2,0,7);ctx.fill();
+  if(pose.blade>0){
+    const L=96*pose.blade, ba=pose.bladeAng;
+    ctx.save();ctx.translate(ex,ey);ctx.rotate(ba);
+    ctx.fillStyle='#5a3a1c';ctx.fillRect(-9,-2.5,14,5);                    // handle
+    ctx.fillStyle='#caa24a';ctx.fillRect(5,-5,3,10);                       // guard
+    const bl=ctx.createLinearGradient(0,-2,0,2);bl.addColorStop(0,'#fff');bl.addColorStop(1,'#9fb0c8');
+    ctx.fillStyle=bl;ctx.beginPath();ctx.moveTo(8,-2);ctx.lineTo(8+L,-1);ctx.lineTo(8+L+5,1.5);ctx.lineTo(8,2);ctx.fill();
+    ctx.restore();
+    pose._tip={x:x+ex*1+Math.cos(ba)*(8+L)+0, y:GROUND-58+ (ey) + Math.sin(ba)*(8+L)};
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// ---- debris ----
+function fragments(ctx,tc){ // tc = seconds since the cut
+  const N=46;
+  for(let i=0;i<N;i++){
+    const r1=rnd(i*3+1),r2=rnd(i*3+2),r3=rnd(i*3+3);
+    const ox=BX+r1*(BW+DX*0.5), oy=BY+DY*0.5+r2*(BH);
+    const delay=0.25+r3*0.35, t=tc-delay; if(t<0) continue;
+    const vx=(r1-0.5)*140+ (ox>BX+BW/2?30:-30), vy=-80*r2+ -20;
+    const x=ox+vx*t, y0=oy+vy*t+420*t*t; const y=Math.min(y0,GROUND-3-r3*5);
+    const settled=y0>=GROUND-3-r3*5;
+    const size=5+r2*12*(1-0.4*t), rot=(r3-0.5)*10*t*(settled?0.15:1);
+    const a=clamp(1-(tc-1.45)/0.45); if(a<=0) continue;
+    ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);
+    const lettered=r1>0.82; ctx.fillStyle=lettered?'#e0443a':(r3>0.5?'#7c8597':'#5a6272');
+    ctx.beginPath();ctx.moveTo(-size/2,-size/3);ctx.lineTo(size/2,-size/2);ctx.lineTo(size/3,size/2);ctx.lineTo(-size/2,size/3);ctx.fill();ctx.restore();
+  }
+  // dust puffs
+  for(let i=0;i<9;i++){const r=rnd(i+40),tt=tc-0.35-r*0.2; if(tt<0)continue;const a=0.25*clamp(1-tt/0.9);
+    ctx.fillStyle='rgba(200,200,205,'+a+')';ctx.beginPath();ctx.arc(BX-20+r*(BW+60),GROUND-6-tt*18,10+tt*22,0,7);ctx.fill();}
+}
+
+// ---- main frame ----
+function drawFrame(t){
+  const ctx=g;ctx.clearRect(0,0,W,H);
+  // background: dusk gradient, sun, ground
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2b2f4a');bg.addColorStop(.7,'#c96a4b');bg.addColorStop(1,'#e8a46a');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffe3b3';ctx.beginPath();ctx.arc(110,86,34,0,7);ctx.fill();
+  ctx.fillStyle='#2a2438';ctx.beginPath();ctx.moveTo(0,GROUND-40);ctx.lineTo(120,GROUND-80);ctx.lineTo(210,GROUND-30);ctx.lineTo(320,GROUND-95);ctx.lineTo(440,GROUND-40);ctx.lineTo(560,GROUND-70);ctx.lineTo(W,GROUND-35);ctx.lineTo(W,GROUND);ctx.lineTo(0,GROUND);ctx.fill();
+  ctx.fillStyle='#1d1a29';ctx.fillRect(0,GROUND,W,H-GROUND);
+
+  // samurai timeline
+  const draw=seg(t,0.35,0.85), dash=ease(seg(t,0.95,1.25)), swing=ease(seg(t,1.05,1.32)), back=ease(seg(t,1.95,2.55)), sheathe=ease(seg(t,2.2,2.7));
+  const x=90+dash*235-back*215;
+  const idleArm=0.9;                                     // hand resting at the hilt
+  let arm=idleArm, blade=0, bladeAng=-0.4, stride=0, lean=0, sheath=1;
+  blade=ease(draw)*(1-sheathe);
+  if(t<1.05){ arm=idleArm-ease(draw)*2.1; bladeAng=-0.35-ease(draw)*1.0; lean=draw*2; }
+  if(t>=1.05&&t<1.95){ arm=-1.2+swing*1.6; bladeAng=-1.35+swing*2.55; lean=8; stride=dash*(1-swing*0.3); }
+  if(t>=1.95){ const k=ease(seg(t,1.95,2.5)); arm=0.4+k*0.5; bladeAng=1.2-k*1.5; lean=4*(1-k); stride=(1-k)*0.3; }
+  sheath=1;
+  const pose={arm,blade,bladeAng,stride,lean,sheath:1,backArm:swing*8};
+
+  // block + cut
+  const tcut=1.3;
+  const lunge=t>1.0&&t<1.32; // anticipation glint
+  if(t<tcut){
+    drawBlockFaces(ctx,1);
+  } else {
+    const tc=t-tcut, k=ease(clamp(tc/0.55)), {upper,lower}=halfPolys();
+    const fade=clamp(1-(tc-0.35)/0.55);
+    // lower-left half: slides left, tips over its bottom-left corner
+    ctx.save();ctx.translate(-30*k,0);ctx.translate(BX,BY+BH);ctx.rotate(-0.22*k);ctx.translate(-BX,-(BY+BH));
+    ctx.globalAlpha=fade;ctx.save();clipPoly(ctx,lower);drawBlockFaces(ctx,1);ctx.restore();ctx.restore();
+    // upper-right half: slides along the cut and tips over its bottom-right corner
+    ctx.save();ctx.translate(34*k,-4*k);ctx.translate(BX+BW+DX*0.5,BY+BH);ctx.rotate(0.30*k);ctx.translate(-(BX+BW+DX*0.5),-(BY+BH));
+    ctx.globalAlpha=fade;ctx.save();clipPoly(ctx,upper);drawBlockFaces(ctx,1);ctx.restore();ctx.restore();
+    // glowing cut line
+    const gl=clamp(1-tc/0.3);if(gl>0){ctx.strokeStyle='rgba(255,255,255,'+gl+')';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(CUT_A.x,CUT_A.y);ctx.lineTo(CUT_B.x,CUT_B.y);ctx.stroke();}
+    fragments(ctx,tc);
+  }
+  // slash streak
+  if(t>1.18&&t<1.5){
+    const a=clamp(1-(t-1.3)/0.2)*0.9;
+    ctx.save();ctx.globalAlpha=a;const grd=ctx.createLinearGradient(CUT_A.x-80,CUT_A.y-30,CUT_B.x,CUT_B.y);
+    grd.addColorStop(0,'#fff0');grd.addColorStop(.6,'#fff');grd.addColorStop(1,'#fff0');
+    ctx.strokeStyle=grd;ctx.lineWidth=7*clamp((t-1.18)/0.1);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(CUT_A.x-80,CUT_A.y-30);ctx.quadraticCurveTo(BX+BW/2-20,BY+BH/2-45,CUT_B.x+30,CUT_B.y+10);ctx.stroke();ctx.restore();
+  }
+  // sword-draw flash
+  if(t>0.6&&t<0.85){ctx.save();ctx.globalAlpha=1-seg(t,0.6,0.85);ctx.fillStyle='#fff';const px=x+30,py=GROUND-86;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?5:16;ctx.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r);}ctx.fill();ctx.restore();}
+  samurai(ctx,x,pose);
+  // vignette caption
+  ctx.fillStyle='#fff';ctx.globalAlpha=0.0;ctx.globalAlpha=1;
+  document.getElementById('clock').textContent=t.toFixed(2)+' s / '+DUR.toFixed(2)+' s';
+}
+window.drawFrame=drawFrame;
+
+let start=null,speed=1,raf=0;
+function loop(ts){ if(start===null) start=ts; const t=Math.min(DUR,(ts-start)/1000*speed); drawFrame(t); if(t<DUR) raf=requestAnimationFrame(loop); }
+function play(sp){cancelAnimationFrame(raf);speed=sp;start=null;raf=requestAnimationFrame(loop);}
+document.getElementById('play').onclick=()=>play(1);
+document.getElementById('slow').onclick=()=>play(0.4);
+play(1);
+</script></body></html>

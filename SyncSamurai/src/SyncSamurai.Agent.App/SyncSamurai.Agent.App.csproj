@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The agent's window and tray icon for Windows, Linux and macOS. It talks to ssagent (the background program, which
+       does the backing up) over the local address. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Renamed to "SyncSamurai Pro Agent.exe" on Windows by tools\Build-Dist.ps1 (no spaces in the assembly name). -->
+    <AssemblyName>ssagent-app</AssemblyName>
+    <AssemblyTitle>SyncSamurai Pro - Sync Backup Agent</AssemblyTitle>
+    <RootNamespace>SyncSamurai.AgentApp</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>..\SyncSamurai.App\Assets\SyncSamurai.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The PC app's colour themes, from the one place they are defined. -->
+    <Compile Include="..\SyncSamurai.Core\ColorThemes.cs" Link="Linked\ColorThemes.cs" />
+    <Compile Include="..\SyncSamurai.Core\Logos.cs" Link="Linked\Logos.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SyncSamurai.Protocol\SyncSamurai.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The logos under Logo Selection: logo.<id>.png and logo.<id>.ico -->
+    <EmbeddedResource Include="..\..\assets\logos\*.png;..\..\assets\logos\*.ico" LogicalName="logo.%(Filename)%(Extension)" Link="Logos\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

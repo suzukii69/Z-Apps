@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A multi-target job: one source fanning out to several targets. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="21dp" android:viewportWidth="17" android:viewportHeight="16">
+    <path android:strokeColor="#C026D3" android:strokeWidth="1.6" android:pathData="M2,8 L13,2 M2,8 L14,8 M2,8 L13,14" />
+    <path android:fillColor="#C026D3" android:pathData="M2,6 A2,2 0 1 0 2,10 A2,2 0 1 0 2,6 Z M14,0.5 A1.6,1.6 0 1 0 14,3.7 A1.6,1.6 0 1 0 14,0.5 Z M15,6.4 A1.6,1.6 0 1 0 15,9.6 A1.6,1.6 0 1 0 15,6.4 Z M14,12.3 A1.6,1.6 0 1 0 14,15.5 A1.6,1.6 0 1 0 14,12.3 Z" />
+</vector>

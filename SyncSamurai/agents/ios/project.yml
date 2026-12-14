@@ -1,0 +1,52 @@
+# XcodeGen project for the SyncSamurai Pro iOS agent.  On a Mac:  brew install xcodegen && xcodegen && open SyncSamuraiAgent.xcodeproj
+name: SyncSamuraiAgent
+options:
+  bundleIdPrefix: com.syncsamurai
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.3.7"        # rule: patch 0-9, minor 0-4 (tools\Bump-Version.ps1)
+    CURRENT_PROJECT_VERSION: "83"
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""          # set your Apple developer team here (or in Xcode → Signing & Capabilities)
+targets:
+  SyncSamuraiAgent:
+    type: application
+    platform: iOS
+    sources: [SyncSamuraiAgent]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.syncsamurai.agent
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_NAME: SyncSamurai Pro Agent
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: SyncSamurai Pro - Sync Backup Agent
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: SyncSamurai Pro - Sync Backup Agent copies your photos and videos to your own PC for backup.
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: SyncSamurai Pro - Sync Backup Agent puts photos and videos you restore from your PC back into your library.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: SyncSamurai Pro - Sync Backup Agent connects to the SyncSamurai Pro app on your PC to back up this device.
+    info:
+      path: SyncSamuraiAgent/Info.plist
+      properties:
+        BGTaskSchedulerPermittedIdentifiers: [com.syncsamurai.agent.backup]
+        UIBackgroundModes: [processing]
+        # The PC uses its own self-signed certificate, checked by its pinned fingerprint (see Api.swift).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: false
+  SyncSamuraiAgentTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SyncSamuraiAgentTests]
+    dependencies:
+      - target: SyncSamuraiAgent
+schemes:
+  SyncSamuraiAgent:
+    build:
+      targets:
+        SyncSamuraiAgent: all
+        SyncSamuraiAgentTests: [test]
+    test:
+      targets: [SyncSamuraiAgentTests]

@@ -1,0 +1,264 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:SyncSamurai.AgentApp"
+        x:Class="SyncSamurai.AgentApp.MainWindow"
+        Width="1180" Height="760" MinWidth="880" MinHeight="600" WindowStartupLocation="CenterScreen">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Header / toolbar -->
+        <Border Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="12,8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10">
+                    <Image x:Name="Logo" Width="40" Height="40"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="SyncSamurai Pro - Sync Backup Agent" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="VersionText" Classes="caption"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                    <Button x:Name="AutoButton" Content="⏱ Auto: On" Click="Auto_Click"
+                            ToolTip.Tip="Pause or resume all jobs that start by themselves. Backups you start by hand still run."/>
+                    <Button x:Name="BackupButton" Content="Back up now" Classes="primary" Click="Backup_Click"/>
+                    <Button x:Name="PauseButton" Content="Pause" Click="Pause_Click"/>
+                    <Button x:Name="StopButton" Content="Stop" Click="Stop_Click"/>
+                    <Button x:Name="RestoreButton" Content="Restore…" Click="Restore_Click"/>
+                    <Button x:Name="SettingsButton" Content="Settings ▾">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Notifications and Logs…" Click="Settings_Click" Tag="NotifySection"/>
+                                <MenuItem Header="Defaults for all jobs…" Click="Settings_Click" Tag="OptionsSection"/>
+                                <MenuItem Header="Appearance" SubmenuOpened="Appearance_Opened">
+                                    <MenuItem Header="Look: Match System Style"/>
+                                </MenuItem>
+                                <MenuItem Header="Logo Selection" SubmenuOpened="Logos_Opened">
+                                    <MenuItem Header="Classic"/>
+                                </MenuItem>
+                                <MenuItem Header="Start-up…" Click="Settings_Click" Tag="StartSection"/>
+                                <MenuItem Header="Connection to the PC…" Click="Settings_Click" Tag="ConnectionSection"/>
+                                <MenuItem Header="Saved jobs…" Click="Settings_Click" Tag="JobsSection"/>
+                                <MenuItem Header="Uninstall…" Click="Settings_Click" Tag="UninstallSection"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Banners -->
+        <StackPanel Grid.Row="1">
+            <Border x:Name="PowerBanner" Classes="card" BorderBrush="{DynamicResource Accent}" Margin="12,10,12,0" IsVisible="False">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Cancel it" Classes="primary" Click="CancelPower_Click"/>
+                    <TextBlock x:Name="PowerText" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+            <Border x:Name="ErrorBanner" Classes="card" BorderBrush="{DynamicResource Warn}" Margin="12,10,12,0" IsVisible="False">
+                <TextBlock x:Name="ErrorText" Classes="wrap"/>
+            </Border>
+        </StackPanel>
+
+        <!-- Not paired yet -->
+        <ScrollViewer x:Name="PairView" Grid.Row="2" IsVisible="False">
+            <Border Classes="card" MaxWidth="640" Margin="16" VerticalAlignment="Top">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Connect to your SyncSamurai Pro PC" FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Classes="wrap" Text="1. On the PC that will keep the backups, open SyncSamurai Pro, then Mobile &amp; Remote Devices → Pair a device…. The PC shows its address and a 6-digit code. Both computers must be on the same network."/>
+                    <TextBlock Classes="wrap" Text="2. Type that address and code here, give this computer a name, and press Connect."/>
+                    <TextBlock Classes="wrap" Text="3. Check that the security code shown here is the same as the one on the PC."/>
+                    <TextBox x:Name="ServerBox" Watermark="PC address, for example 192.168.1.20:47321"/>
+                    <TextBox x:Name="NameBox" Watermark="Name for this computer"/>
+                    <TextBox x:Name="CodeBox" Watermark="Pairing code, for example 123 456"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button x:Name="PairButton" Content="Connect…" Classes="primary" Click="Pair_Click"/>
+                        <TextBlock x:Name="PairStatus" Classes="caption" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <!-- Paired: the jobs on the left, the selected one and its progress on the right -->
+        <Grid x:Name="JobView" Grid.Row="2" ColumnDefinitions="260,*" IsVisible="False">
+            <DockPanel Background="{DynamicResource SidebarBg}">
+                <TextBlock DockPanel.Dock="Top" Text="JOBS" Classes="caption" FontWeight="SemiBold" Margin="14,12,14,6"/>
+                <!-- At the top, under the heading: always in sight, however small the window or screen. -->
+                <Button DockPanel.Dock="Top" x:Name="AddButton" Content="＋ New job ▾" Classes="primary" Margin="10,0,10,8"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        ToolTip.Tip="Add another folder or drive for this computer to back up">
+                    <Button.Flyout>
+                        <MenuFlyout/>
+                    </Button.Flyout>
+                </Button>
+                <ListBox x:Name="JobList" Background="Transparent" SelectionChanged="JobList_Changed"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+            </DockPanel>
+
+            <ScrollViewer x:Name="RightScroll" Grid.Column="1">
+            <Grid x:Name="RightPane" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" Margin="12,8,0,0">
+                <DockPanel Margin="0,0,12,6">
+                    <CheckBox x:Name="KeepInViewBox" DockPanel.Dock="Right" Content="Keep the current file in view"
+                              ToolTip.Tip="On: the job and file being copied stay at the top of the list. Off: scroll wherever you like while it copies."/>
+                    <TextBlock Text="Active Job panel" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Grid Grid.Row="1" ColumnDefinitions="*,140,*">
+                    <Border Classes="card">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="LEFT · THIS COMPUTER" Classes="caption" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="LeftPath" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="LeftSpace" Classes="caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="ArrowGlyph" Text="→" FontSize="30" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="ArrowText" Text="Backup to the PC" Classes="caption" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                    <Border Grid.Column="2" Classes="card">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="RIGHT · SYNCSAMURAI PRO PC" Classes="caption" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="RightPath" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="RightSpace" Classes="caption" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- The selected job: what it does, and what can be done with it -->
+                <Border x:Name="JobCard" Grid.Row="2" Classes="card" Margin="0,10,0,0" IsVisible="False">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="JobSummary" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <Button x:Name="JobBackupButton" Content="Back up this job" Margin="0,0,8,0" Click="JobBackup_Click"/>
+                            <Button Content="Options…" Margin="0,0,8,0" Click="Options_Click"
+                                    ToolTip.Tip="Schedule, speed, what to leave out and more, for this job only"/>
+                            <Button x:Name="TargetsButton" Content="Targets…" Margin="0,0,8,0" Click="Targets_Click"
+                                    ToolTip.Tip="Multi-target backup: also copy this folder to other drives or folders"/>
+                            <Button Content="Delete job" Click="DeleteJob_Click"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Progress -->
+                <Border x:Name="ProgressCard" Grid.Row="3" Classes="card" Margin="0,10,0,0" IsVisible="False">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <TextBlock x:Name="SpeedText" DockPanel.Dock="Right" Classes="caption" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock x:Name="RunTitle" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="ProgressText" Foreground="{DynamicResource TextSecondary}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ProgressBar x:Name="TotalBar" Height="11" MinHeight="11" Maximum="100" Foreground="{DynamicResource BarRed}"/>
+                        <TextBlock x:Name="CurrentText" Classes="caption" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+
+                <DockPanel Grid.Row="4" Margin="0,8,0,4">
+                    <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="200" Watermark="Search" TextChanged="Filter_Changed"/>
+                    <Button x:Name="ColumnsButton" DockPanel.Dock="Right" Content="Columns ▾" Classes="tool" Margin="0,0,8,0"
+                            ToolTip.Tip="Choose the columns. Drag a column's title to move it, or right-click it."/>
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <RadioButton x:Name="FilterAll" Classes="tool" GroupName="f" Content="☰  All" IsChecked="True" IsCheckedChanged="Filter_Changed"/>
+                        <RadioButton x:Name="FilterWaiting" Classes="tool" GroupName="f" Content="⇆  Changes" IsCheckedChanged="Filter_Changed"/>
+                        <RadioButton x:Name="FilterDone" Classes="tool" GroupName="f" Content="✔  Done" IsCheckedChanged="Filter_Changed"/>
+                        <RadioButton x:Name="FilterFailed" Classes="tool" GroupName="f" Content="⚠  Errors" IsCheckedChanged="Filter_Changed"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Grid.Row="5" Classes="grid">
+                    <Grid>
+                        <DataGrid x:Name="Files" Classes="files" MinHeight="180" RowHeight="22" AutoGenerateColumns="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsReadOnly="True" CanUserResizeColumns="True" CanUserReorderColumns="True" GridLinesVisibility="None">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Item" Width="205" SortMemberPath="Name">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="{Binding Indent}" ToolTip.Tip="{Binding Name}">
+                                                <TextBlock Text="{Binding Chevron}" Width="16" TextAlignment="Center" VerticalAlignment="Center"/>
+                                                <Panel Width="16" Height="16" Margin="0,0,5,0">
+                                                    <!-- A yellow folder, a white page, or the two arrows of a job. -->
+                                                    <Path IsVisible="{Binding IsFolder}" Data="M1,3 L6,3 L8,5 L15,5 L15,13 L1,13 Z" Fill="#FFE083" Stroke="#D9A934" StrokeThickness="1"/>
+                                                    <Path IsVisible="{Binding IsFile}" Data="M3,1.5 L10,1.5 L13,4.5 L13,14.5 L3,14.5 Z M10,1.5 L10,4.5 L13,4.5" Fill="#FFFFFF" Stroke="#8A8F96" StrokeThickness="1"/>
+                                                    <Panel IsVisible="{Binding IsJob}">
+                                                        <Path Data="M2.5,9 A5.5,5.5 0 0 1 11.5,3.8" Stroke="#D13438" StrokeThickness="2.4"/>
+                                                        <Path Data="M13.5,7 A5.5,5.5 0 0 1 4.5,12.2" Stroke="#2F7DD1" StrokeThickness="2.4"/>
+                                                    </Panel>
+                                                </Panel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="{Binding Weight}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="L Size" Width="84" SortMemberPath="Size">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource TintLeft}">
+                                                <TextBlock Text="{Binding LeftSize}" FontWeight="{Binding Weight}" Margin="6,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="L Date" Width="132" SortMemberPath="Modified">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource TintLeft}">
+                                                <TextBlock Text="{Binding LeftDate}" FontWeight="{Binding Weight}" Margin="6,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Action" Width="84" SortMemberPath="ActionText">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Panel Background="Transparent" ToolTip.Tip="{Binding ActionText}">
+                                                <TextBlock Text="{Binding Arrow}" Foreground="{Binding ArrowColor}" FontSize="15" FontWeight="Bold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <local:ChaseArrows IsVisible="{Binding IsCopying}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Panel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="R Date" Width="132" SortMemberPath="Modified">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource TintRight}">
+                                                <TextBlock Text="{Binding RightDate}" FontWeight="{Binding Weight}" Margin="6,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="R Size" Width="84" SortMemberPath="Size">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource TintRight}">
+                                                <TextBlock Text="{Binding RightSize}" FontWeight="{Binding Weight}" Margin="6,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Status" Width="150" SortMemberPath="Status">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid ToolTip.Tip="{Binding Status}">
+                                                <ProgressBar Value="{Binding Percent}" Maximum="100" Margin="2,2" MinWidth="0" MinHeight="16" Opacity="0.7"
+                                                             Foreground="{DynamicResource BarGreen}" IsVisible="{Binding IsCopying}"/>
+                                                <TextBlock Text="{Binding Status}" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock x:Name="EmptyText" Classes="caption wrap" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" TextAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <Expander x:Name="LogPanel" Grid.Row="6" Header="LOG" Margin="0,8,0,0">
+                    <ListBox x:Name="LogList" Height="140" FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                </Expander>
+            </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <Border Grid.Row="3" Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="12,4">
+            <TextBlock x:Name="StatusText" Classes="caption" TextTrimming="CharacterEllipsis"/>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only HTTPS. The PC's self-signed certificate is accepted only when it matches the fingerprint pinned at pairing (see Api.kt). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

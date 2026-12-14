@@ -1,0 +1,182 @@
+Updates: Preferences > Check for updates (manual), plus automatic checking and optional automatic installing
+Setup opens with a short animation and asks "Just for me" or "All users" first
+Agents: start automatically, tray icon with a 10-second start-up tip, Settings and uninstall options
+Security: the bundled SQLite and test libraries were updated to patched versions
+Setup no longer reports an earlier version that was already removed (leftover Windows uninstall entries are ignored and cleaned up)
+Dialogs now use the app's own colours; Settings headings are blue and About the Developer is green
+Uninstall: the keep-or-delete-settings question comes right after the confirmation
+Setup: every option on the tasks page starts ticked
+Setup ends with a suggestion on how to pin SyncSamurai to the taskbar (Windows only lets you pin apps yourself)
+Setup's last page offers to open SyncSamurai with a short guide to pinning it to the taskbar; the guide closes by itself after 30 seconds unless clicked
+New Job asks for the name and the job type (Backup left to right, Backup right to left, or Synchronize), then the folders, picked from a drive and folder tree with a checklist of subfolders (Select all / Select none, leave out hidden folders)
+Settings has Default filters: the file types and folders to include or leave out that every new job starts with; Job Options can copy them in or save a job's filters as the default
+Filters accept GoodSync's own lines (name *.tmp, path /Folder), and the Default filters lists have Copy all and Paste buttons like GoodSync's
+Settings: "Running in the background" is now called "Windows Startup"
+Much smaller setup: the device agents are trimmed, unused language files are left out and the installer is compressed harder
+Agents: 'stop' and uninstall now really stop a running background agent
+Settings: sections reordered (Background service under Windows Startup, Taskbar above Email, Notifications and Logs under Sound FX) and renamed
+Phones back up over Wi-Fi without typing the PC's address: tap Find my PC on Wi-Fi in the Android agent; it also finds the PC again by itself if the PC's address changes
+The Devices window shows your real network address first, not a VPN or virtual adapter's
+Windows, macOS and Linux agents: fixed the settings page, where no button worked (Connect, Save and the rest)
+Agents: folders given in Windows' short form are backed up, a mistyped or silent PC address says what is wrong, and the Windows agent now tells you when it can't open its settings
+Desktop agents: can start when the computer starts, before anyone signs in, for unattended backups
+Desktop agents: can shut down or restart the computer after a clean backup, with a two-minute warning you can cancel
+All agents: save your jobs and import them again after a reinstall; uninstall also removes start-at-boot
+Agents: delete jobs you no longer need, and saved job copies
+Agents: option to sync automatically shortly after files change, alongside manual and scheduled backups
+SyncSamurai: can watch paired devices, ask you when one needs backing up, and request a backup from the device list
+Windows agent: Uninstall on the settings page now works when the agent starts with Windows (it used to point you to Windows Settings)
+Agent uninstall finds, closes and removes every earlier or second copy of the agent first
+Agents: schedule backups every so many seconds, minutes, hours or days, or weekly, every two weeks, monthly or yearly
+Device Monitor on the main screen: live progress of each device's backup, with job size, files, speed, time left and duration
+Agents: 'What to back up' now clearly separates what is being backed up from drives and folders you can add
+SyncSamurai: set up backup, one-way sync (PC to device) and two-way sync jobs for a connected computer from Mobile & Remote Devices
+Agents (Windows, macOS, Linux): accept jobs from the PC once you tick the new permission; replaced and deleted files are kept
+Settings, Windows Startup: option to start SyncSamurai with Windows before anyone signs in; nothing there is ticked by default
+Closing the window now asks: keep running in the system tray, or close completely
+Quick setup guide on first start: Windows startup, your first job, and Mobile & Remote Devices with the agents (also under Preferences)
+Main menu: Import and Export are now Import Jobs and Export Jobs
+Quick setup: every option can be skipped, nothing changes until you press Apply, and a close choice made there is not asked again
+Mobile & Remote Devices turns green when it is on; Device Monitor glows while a device is backing up
+Buttons no longer touch or overlap when a window is narrow
+Job list in Backup Jobs and Sync Jobs groups, with an All Jobs overview showing status, Auto and folders
+Each job keeps its results: a folder tree with Done, Equal and Failed filters, and its last run log
+The last job or overview you looked at is shown again next time
+Import Jobs, Export Jobs and Logs moved into Preferences
+Updating no longer removes the background service (start before sign-in)
+Updating no longer leaves older device agent installers behind
+Preferences moved to the left, before New Job
+Uninstalling now removes every SyncSamurai folder and shows what was removed or kept
+Keyboard shortcuts for jobs like GoodSync (F5/Alt+A, F7/Alt+S, F9/Alt+Y, Alt+Z, F2, Alt+C, Alt+D...), changeable under Preferences, with conflict checking
+Job list shows what each job is doing like GoodSync: analyzing, syncing, waiting its turn, stopped, plus a busy mark on its group; Keyboard shortcuts now sits under Sound FX in Preferences
+Uninstall asks about your jobs first, then your logs (each can be skipped or saved to a folder you choose), then offers a complete uninstall; Settings sections start closed in a new order
+Mouse wheel and touchpad scrolling follow how far the wheel was turned (no more flying to the top or bottom); an open menu no longer scrolls the job list behind it
+Job Options now has the same pages as GoodSync (General, Filters, Auto, Analyze, Sync, Recycled/History, Speed/Limits, Errors/Conflicts, Scripts, Left Side, Right Side) with Advanced sections; "Create Left/Right sync Folder if they do not exist or are not found"; the job right-click menu no longer repeats those options
+Uninstall is shorter: one screen decides what happens to your jobs, logs and settings (keep, save a copy then remove, or remove), so it is at most four screens in all
+The "create your first job" offer is no longer part of the quick setup steps: it appears once, after the taskbar-pin step is finished or skipped; the uninstall choice screen has separate Remove / Save-a-copy switches (with a folder to pick) for jobs and logs
+Paired devices: "Also ask when a device has not been backed up for" now takes minutes, hours, days, weekly, bi-weekly, months, semi-annual or years; new Save paired devices / Load paired devices buttons keep your paired phones and PCs working after a reinstall or on a new PC (one passphrase-encrypted file)
+Device Monitor: opens in a window of its own (the main window is minimized) and lists your phones, tablets and computers on the left with a status icon and their jobs underneath, like the job list; it can be docked on the left or right half of the main window (drag the divider), shown across the whole window, or put back in its own window, always with a reminder that you are viewing remote device jobs; SyncSamurai always starts in the normal view. Windows agent Restore: shows what the PC has stored (files, size, newest, original folder), lets you restore everything or tick folders and files, restores by default into a new dated folder in Documents (or back where it came from, or a folder you choose), keeps both versions or skips or replaces when a file is already there, shows a summary first and a button to open the result
+Windows agent: every Save button (Backup settings, What to back up, Settings) now turns amber, pulses and says "Save changes" / "Not saved yet" as soon as anything on its part of the page is changed, until it is saved
+SyncSamurai is now SyncSamurai Pro 1.0(Beta) (versions go 1.0 to 1.4, then 2.0); your jobs and settings carry over. Required space shows beside free space on both sides after Analyze and counts down while syncing; each file shows its percentage as it copies, with current and average speed above the list. "Change folder" and "Browse" now open one window: pick the folder on the left, tick the folders to include on the right (replaces the separate Choose folders buttons and the Left Side / Right Side option pages)
+The device agents are now "SyncSamurai Pro Agent" (new file names SyncSamuraiPro-Agent-..., shortcuts and titles, same version numbering with (Beta)); installing one over an older agent keeps its pairing and jobs. The program description shown in Task Manager also says SyncSamurai Pro
+Version numbers now have three parts (1.1.0 to 1.1.9, then 1.2.0). Closing the main window asks what the X should do (tray or exit), changeable under Settings > Close Button Behavior; "Taskbar" is now "Pin Taskbar". The device agent is now its own app, "SyncSamurai Pro - Sync Backup Agent" (no web browser), with live progress, its own Settings menu and notices by the tray
+"Run every" in Job Options > Auto now takes seconds, minutes or hours; "Pin Taskbar" is now "Pin App to Taskbar"; the taskbar instructions file carries the SyncSamurai Pro name
+Setup now opens with a disclaimer that has to be accepted before anything is installed
+Preferences menu: Import, Export and Logs are now at the top; Mobile & Remote Devices, Quick setup guide, Check for updates and Settings are at the bottom, Settings last
+"Match Windows" is now called "Match System Style", in the Preferences menu and in Settings
+The job right-click menu now follows GoodSync: Clear, Pause, Logs on Left and Right Side (runs that change files leave a log copy in _ssync\Logs on both sides), Groups, New, and an Advanced submenu (swap sides, save as template, checksum and byte comparisons, list of changes, state and history clean-up)
+Automatic runs, including those of the background service, now show their progress: a bar for the selected job and a bar on each file being copied
+Two jobs never work in the same folder at the same time (same source, same destination, or one inside the other): automatic runs wait their turn, a manual run is refused with the name of the job that is using it; the same applies to device agents and their backups
+Fourteen color themes with gradients, under Preferences > Color themes and in Settings: Crimson & White, Sapphire & White, Red White & Blue, Sunrise, Mint & White, Crimson Night, Ocean Deep, Royal Purple, Emerald Forest, Aurora, Neon Nights, Sunset Blaze, Tropical and Berry Splash
+Progress bar color can be chosen in Settings > Appearance or by right-clicking a progress bar (black in light looks, white in dark looks)
+Asking to run a job whose source or target is in use now shows a flashing warning with choices: run it when the other job finishes, schedule it, stop the other job, or don't run it (its buttons are no longer just grayed out; jobs with separate folders can run at the same time)
+Multi-target backup: one source copied to several folders or drives (Add target in New Job or Job Options), with a space check for each target and all together, its own fan-out icon and group, and a backup-set file in every target that Import Jobs turns into restore jobs
+Multi-target backup in the Windows, macOS, Linux and Android agents: copy a job to more folders or drives as well as the PC, with a space check, its own icon and restore from a target.
+Storage limit for every job: a sync or backup no longer fills a target drive beyond 85%. It can be raised per job (Job Options > Advanced, or --max-fill), to at most 99.5%, and "sync anyway" does not pass it
+A storage warning is shown when a job you make or change is expected to leave a target more than 85% full
+The same limit protects the PC's backup drive from device backups (Mobile & Remote Devices) and each extra target in the device agents
+Progress bars and scroll bars have a 3D glass look with brighter colors (flat with high contrast, over Remote Desktop or without graphics acceleration); new bar colors Ruby red, Hot pink, Electric purple and Aqua teal
+Behind the scenes: the longest parts of the code were split into smaller ones so it is easier to maintain; the app works as before
+Multi-target backup can now fill the drives in order: the first target takes files up to the storage limit, then the next one, so a source larger than any one drive can be backed up across several. A full copy on each target is still a choice, and jobs made earlier keep working that way
+New Job and Job Options show the storage limit next to the folders, list every target in the Right folder box, and say when the targets together cannot hold the source
+Removable and USB drives are detected: creating or changing a job offers the portable folder path by volume name, so the drive is found on any drive letter, and the job keeps its history when the letter changes
+GoodSync's own _gsdata_ folders are no longer copied. Job Options > Filters and Settings > Default filters can turn this off; copies already made stay where they are
+
+1.2.2 (Beta)
+- On a first start after installing, you are now asked to create your first job only once, after the pin-to-taskbar
+  steps. The quick setup guide no longer brings it up first, and the empty screen's button waits for that question.
+
+1.2.3 (Beta)
+- Add targets (New Job and Job Options): tick several drives or folders and add them all at once. They are filled in
+  the order you tick them. The source, targets already added and anything overlapping them cannot be ticked.
+
+1.2.4 (Beta)
+- Fixed: files deleted or changed in the backup folder on the PC are now sent again at the next backup.
+- Computer agent: the button to add a job is now "New job" at the top of the job list, and stays in sight.
+- Computer agent: the file list scrolls along with the file being copied, and the window fits smaller screens.
+
+1.2.5 (Beta)
+- Computer agent: every job has its own options (right-click it, or press Options): schedule, speed limit, syncing when
+  files change, what to leave out, mirroring deletes, and shutting down afterwards. Settings holds the values for all jobs.
+- Computer agent: right-click a job to back up only that job, pause it, open its folder or delete it.
+- Computer agent: scroll bars stay in sight on every panel and window.
+- Device Monitor: change the options of jobs made on a computer (its agent must allow the PC to set up jobs).
+
+1.2.6 (Beta)
+- Computer agent: the auto start choices of the PC app for each job, when you add it and in its Options: times and days,
+  when files change, when the folder and PC come back, when the agent starts, at sign-out, a wait before syncing, and a
+  limit that stops an automatic backup when too many files changed.
+- All agents: Pause all automatic jobs. Backups you start yourself, or from the PC, still run.
+- Computer agent: Settings > Appearance, with the looks, color themes and progress bar colors of the PC app.
+- Device Monitor: start and stop a paired device's backup, or one of its jobs, and set the new auto start choices for
+  jobs made on a computer. Update the agents too: older ones can only be asked to back up.
+- Phones and tablets check in about every 15 minutes, so a start from the PC can take that long to begin.
+
+1.2.7 (Beta)
+- Device Monitor: sort the jobs on the right: newest or oldest backup first, name, size, or problems first. A new
+  Last backup column shows when each job was last backed up.
+- Device Monitor: take away what is gone. Right-click a job whose computer or phone is away, or no longer has it, to
+  remove it from the list; right-click a device, or press Remove, to unpair one that is not connected. Backed-up files
+  are always kept.
+
+1.2.8 (Beta)
+- Mobile & Remote Devices: Paired Devices is a section of its own, with Pair a device, Load paired devices, Remove
+  devices and Save paired devices above the list.
+- Mobile & Remote Devices: tick the devices to unpair several at once. With more than one device the list is a
+  drop-down with Select All and None.
+
+1.2.9 (Beta)
+- PC app: the logo in the empty right-hand panel is larger and sharp.
+- Agent: a new file list, like classic sync programs: the files as a tree with folders inside one another,
+  folder and page icons, size totals on folders, one tinted side for "here" and one for the far side, and marks between
+  them (=: same on both sides). The colours, themes and glass progress bars are as before.
+- Agent: the right side is now the Active Job panel. The job and file being copied stay at the top; "Keep the current
+  file in view" (far right) turns that off. Click a job or folder to close or open it.
+- Agent: two green arrows chasing each other mark each busy job in the left list and the file being copied.
+- Agent: drag a column title to move it, right-click it to move or hide it, or use the Columns button. The last row no
+  longer hides under the sideways scroll bar.
+- Phone agents: the same Active Job panel, tree and spinning arrows. iOS is source only and has not been built.
+
+1.3.0 (Beta)
+- A new standard logo, black glass with a red S and a katana, on the PC app, the agents, Setup and shortcuts.
+- Logo Selection, under Preferences in the PC app and under Settings in the computer agent: 20 logos to choose from
+  (dark glass, ruby, blue, crimson and gold, and the old Classic). The window, tray icon and pictures change at once.
+  Program and shortcut icons stay as installed. Phone agents have the new standard icon only.
+
+1.3.1 (Beta)
+- Device Monitor: each remote backup is now shown file by file, like a job in the main window: the two sides, filters
+  and search, the folder tree with status and progress per file, sizes and dates on both sides, and a log.
+  Pick a device or one of its jobs; in All Devices every device that is backing up shows its own list.
+- The agents send that file list with their progress reports. Update the agent on each device: agents older than 1.3.1
+  still back up, but the monitor shows only their totals.
+- The iPhone and iPad agent now reports its progress to the PC, which it did not before.
+
+1.3.2 (Beta)
+- The green chasing arrows now spin in the PC app and the Device Monitor while something is at work: jobs, groups,
+  devices, progress cards and each file being copied.
+- Setup: "For all users of this PC" works again. It reported that administrator approval was not given.
+- Setup: switching between "just me" and "all users" now moves the background service and "start with Windows"
+  to the new folder.
+
+1.3.3 (Beta)
+- Setup opens SyncSamurai Pro with your normal rights after an install for all users, not as administrator.
+- Updating an install for all users asks for administrator approval as the update starts.
+
+1.3.4 (Beta)
+Faster: the folder chooser and saving a job no longer freeze while a disconnected network drive or an offline NAS is asked
+Changing the default filters now warns first and backs up the current ones (Downloads\SyncSamurai-Pro_Filters_Backup, or a folder you choose)
+Choosing the target of a backup: select This Computer to tick several drives at once, one by one or with Select all
+
+1.3.5 (Beta)
+Pinning to the taskbar is noticed again: after 1.3.3 and 1.3.4 the pin was saved under another name, so the guide kept waiting
+
+1.3.6 (Beta)
+Deleting jobs: the warning opens at once, instead of freezing while every job's folders are checked
+Sync and the clean-up actions no longer freeze the window while an offline NAS or a disconnected drive is checked
+
+1.3.7 (Beta)
+Safer copying: a file of yours that happens to be named like a temporary file is no longer overwritten, and two runs in the same second no longer replace each other's older versions
+A file that changes while it is being copied is left for the next run, and in move mode it is not removed from the source
+A restore that fails no longer damages the file already there; restoring to a computer compares contents, not just size and time
+Phones: with only some photos selected, nothing is removed from the backup
+A missing vault key file, a damaged job file or a damaged queue of waiting runs is reported or set aside, not silently replaced

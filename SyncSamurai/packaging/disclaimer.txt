@@ -1,0 +1,23 @@
+SyncSamurai Pro: Disclaimer and Limitation of Liability
+
+Please read before installing. By choosing "I accept" and continuing, you (the person installing or using the software) agree to the following. If you do not agree, choose "Cancel" and nothing will be installed.
+
+1. No warranty. SyncSamurai Pro, including its agents and background service (the "Software"), is provided "as is" and "as available", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement. It is beta software and may contain errors.
+
+2. What the Software does to your files. The Software copies, moves, renames, overwrites and deletes files, including automatically and unattended, on local drives, removable drives, network storage and paired devices. A wrong setting or folder, an interrupted run, a hardware or network fault or a software defect can cause data to be lost, damaged or exposed.
+
+3. Your responsibility. You assume all responsibility and risk for installing and using the Software, including any loss or corruption of data. You agree to:
+  - keep separate, tested backups of anything you cannot afford to lose;
+  - check each job's folders, direction and delete settings before running it;
+  - review the results of Analyze before the first Sync, and try new jobs on test folders first;
+  - confirm that your backups can actually be restored.
+
+4. Limitation of liability. To the fullest extent permitted by law, the developer and author of the Software is not liable for any direct, indirect, incidental, special, consequential or punitive damages, including loss of data, profits, business or use, or the cost of data recovery or replacement, arising from the Software or your inability to use it, even if advised that such damage was possible.
+
+5. Indemnity. You agree to hold the developer and author harmless from claims, losses and costs arising from your use of the Software or your breach of these terms.
+
+6. Other people's data. You are responsible for having the right to copy or delete the files you select, and for complying with privacy and other laws.
+
+7. Third parties. The Software is not affiliated with or endorsed by Microsoft or any other software, storage or device maker. Included components remain under their own licenses.
+
+8. General. If any part of this disclaimer cannot be enforced, the rest still applies. Some places do not allow certain warranties or liability to be excluded; rights that cannot be excluded by law are not affected.
